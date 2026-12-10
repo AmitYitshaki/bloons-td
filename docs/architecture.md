@@ -28,7 +28,7 @@
 - **world:** כבידה (0,0). ה־`b2WorldId` נשמר ברכיב `PhysicsWorld` של ישות ה־Level.
 - **צעד:** `b2World_Step(worldId, 1.0f/60.0f, 4)` (D19).
 - **קישור לישות:** ה־`userData` של כל body הוא ה־`EntityId`, שמומר ל־`void*`. מ־shape שחוזר מאירוע או משאילתה מגיעים לישות דרך `b2Shape_GetBody` ו־`b2Body_GetUserData`. ההמרות נמצאות רק ב־`core/physics`.
-- **קטגוריות** (`b2Filter.categoryBits` / `maskBits`): `Bloon`, `Projectile`, `Tower`, `Path`, `Water`.
+- **קטגוריות** (`b2Filter.categoryBits` / `maskBits`): `Bloon`, `Projectile`, `Tower`, `Path`, `Water`, `Forest`.
 
 ### 2.3 שימושים
 | שימוש | מנגנון | מערכת |
@@ -36,7 +36,7 @@
 | פגיעת קליע בבלון | ה־shape של הקליע הוא sensor (`isSensor`, `enableSensorEvents`), ולבלון יש `enableSensorEvents`. בכל צעד קוראים את `b2World_GetSensorEvents`, ומשתמשים ב־begin events | CollisionSystem |
 | בחירת מטרה | `b2World_OverlapShape` עם עיגול ברדיוס הטווח (`b2MakeProxy`), מסונן לקטגוריית `Bloon` | TargetingSystem |
 | רדיוס פצצה | אותו דבר, עם רדיוס הפיצוץ | CollisionSystem |
-| חוקיות הצבה | `b2World_OverlapShape` של בסיס המגדל מול `Path`, `Tower` ו־`Water` (מגדל יבשה). למגדל מים: בדיקה שהמרכז בתוך shape של `Water` | PlacementSystem |
+| חוקיות הצבה | `b2World_OverlapShape` של בסיס המגדל מול `Path`, `Tower`, `Forest` ו־`Water` (מגדל יבשה). למגדל מים: בדיקה שהמרכז בתוך shape של `Water` | PlacementSystem |
 
 **אומת:** בקוד של Box2D 3.2 (`src/sensor.c`), sensor שואל את שלושת העצים (static, kinematic, dynamic). הבדיקה `a dart monkey pops a red bloon` ב־`tests/simulation_test.cpp` מראה שזה עובד גם בפועל. שאילתות world ב־3.2 מקבלות origin מסוג `b2Pos`, ומעבירים `b2Pos_zero`.
 
@@ -47,7 +47,7 @@
 
 | ישות | פונקציית יצירה (קובץ) | רכיבים |
 |---|---|---|
-| Level | `createLevel()` (`level`) | Position, Sprite (רקע), RoundState, Spawner, PhysicsWorld. יוצרת גם את ה־world ו־static body אחד עם המסלול (capsules) והאגמים (polygons) |
+| Level | `createLevel()` (`level`) | Position, Sprite (רקע), RoundState, Spawner, PhysicsWorld. יוצרת גם את ה־world ו־static body אחד עם המסלול (capsules), האגמים והיערות (polygons) |
 | Player | `createPlayer()` (`player`) | Wallet, Lives, BuildMode |
 | Cursor | `createCursor()` (`player`) | Position, Pointer |
 | Button | `createButton(...)` (`ui_elements`) | Position, Sprite, Button |
@@ -161,7 +161,7 @@ present()
 |---|---|
 | `bloons.h` | `enum class LayerKind`, `LAYERS[]` (ילד, מספר ילדים, מהירות, רדיוס, צבע), `constexpr leakCost()` |
 | `towers.h` | `enum class TowerKind` (8), `TOWERS[]`, `enum class Terrain`, `enum class ProjectileKind`, `PROJECTILES[]` |
-| `map.h` | נקודות המסלול, פוליגוני המים, גבולות אזור המשחק |
+| `map.h` | נקודות המסלול, פוליגוני האגמים (`LAKES`) והיערות (`FORESTS`), גבולות אזור המשחק |
 | `rounds.h` | `ROUNDS[10]`: קבוצות של (שכבה, כמות, מרווח), כסף וחיים התחלתיים, נוסחת הבונוס |
 | `ui.h` | פריסת הפאנל: מיקומי כפתורים, HUD, צבעים |
 | `sprites.h` | `enum class TextureId`, נתיבי קבצים, גודל frame ומספר frames |
@@ -178,7 +178,8 @@ bloons-td/
 ├─ assets/    maps/  ui/  fonts/  sprites/        ← מועתק ל־<exe dir>/assets
 ├─ docs/      game-design.md  architecture.md  decisions.md  conventions.md  assets-guide.md  gaps.md
 ├─ tests/     simulation_test.cpp  render_smoke.cpp
-├─ tools/     make_placeholder_assets.py
+├─ assets_src/fonts/                  ← הפונט הסטנדרטי ורישיונו (D34)
+├─ tools/     make_placeholder_assets.py  asset_tool.py
 └─ src/
    ├─ core/        main.cpp  game.h/.cpp  ecs.h  vec2.h  log.h/.cpp
    │               path.h/.cpp  physics.h/.cpp  sdl_context.h/.cpp

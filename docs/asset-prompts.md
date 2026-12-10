@@ -35,7 +35,7 @@
 
 ### 0.4 כללים לכל הבקשות
 - **מקוריות:** המשחק בהשראת Bloons TD, אבל **לא מעתיקים** דמויות, לוגואים או עיצובים של משחק קיים. כל פרומפט כולל `original design`.
-- **בלי טקסט בתמונה,** חוץ מבאנרים שמבקשים בהם טקסט במפורש.
+- **אין טקסט בתמונות בכלל.** מילים ומספרים נכתבים בפונט הסטנדרטי (DejaVu Sans Bold, D34) עם `asset_tool.py text` / `digits`.
 - **מה שמסתובב במשחק** (מגדלים, חץ) **פונה למעלה.**
 - **גודל יצירה:** מבקשים את היחס שרשום בכל asset, ברזולוציה הגבוהה ביותר שהכלי נותן. הכלי שלנו מקטין.
 
@@ -108,28 +108,36 @@ Original design, bright cartoon style with thick dark-brown outlines, strict top
   right edge.
 - Lakes: clear blue water with a lighter center, soft foam ring and a sandy or grassy bank.
   Keep their outline simple and roughly round/octagonal, as in the layout.
-- Decorations: a few bushes, rocks, flower patches and a tree or two, ONLY on grass and at least
-  a path-width away from the path and the lakes. Keep large grass areas open next to the path
-  for building towers.
+- Forests: the attached layout has TWO dense forest areas (clusters of dark-green tree crowns,
+  top-down). Keep them exactly where they are and the same size: towers cannot be built there.
+- Decorations: a few bushes, rocks and flower patches, ONLY on grass and at least a path-width
+  away from the path, the lakes and the forests. Keep the remaining grass areas open next to the
+  path for building towers.
 - No balloons, no towers, no UI, no text.
 ```
-**Checklist:** המסלול רציף ובאותו מקום · שלושת האגמים במקום · אין קישוט על המסלול או במים · יש שטחי דשא פנויים ליד המסלול.
+**Checklist:** המסלול רציף ובאותו מקום · שלושת מקווי המים ושני היערות במקום ובאותו גודל · אין קישוט על המסלול, במים או ביערות · יש שטחי דשא פנויים ליד המסלול.
 
-**תיאור ה־layout במילים** (גיבוי, אם הכלי לא מקבל תמונה). קואורדינטות באחוזים, מהפינה השמאלית העליונה:
-- **המסלול** (רוחב כ־6% מרוחב התמונה): נכנס בשפה השמאלית ב־28% גובה, ואז:
-  - ימינה עד 18% רוחב
-  - למטה עד 76% גובה
-  - ימינה עד 39%
-  - למעלה עד 17%
-  - ימינה עד 61%
-  - למטה עד 70%
-  - ימינה עד 82%
-  - למעלה עד 39%
-  - ימינה עד השפה הימנית
-- **אגמים** (מרכז, קוטר ביחס לרוחב):
-  - (28%, 52%), 12.5%
-  - (72%, 44%), 12.5%
-  - (90%, 82%), 15%
+**תיאור ה־layout במילים** (גיבוי, אם הכלי לא מקבל תמונה). קואורדינטות באחוזים, מהפינה השמאלית העליונה (D33, `game-design.md` §2.1):
+- **המסלול** (רוחב כ־6% מרוחב התמונה): נכנס בשפה השמאלית ב־17% גובה, ואז:
+  - ימינה עד 21% רוחב
+  - למטה עד 48% גובה
+  - שמאלה עד 8%
+  - למטה עד 81%
+  - ימינה עד 36%
+  - למעלה עד 31%
+  - ימינה עד 53%
+  - למטה עד 65%
+  - ימינה עד 69%
+  - למעלה עד 15%
+  - ימינה עד 87.5%
+  - למטה עד 87%
+  - שמאלה עד 62.5%
+  - למטה, אל מחוץ לשפה התחתונה
+- **מים** (מרכז; רוחב × גובה ביחס לרוחב ולגובה התמונה):
+  - **בריכה:** (10%, 32%), 8% × 11%
+  - **אגם מרכזי:** (61%, 45%), 10% × 13%
+  - **אגם ארוך:** (78%, 52%), 10% × 43%, מאורך אנכית
+- **יערות** (מלבנים): x 12–23%, y 56–76% · x 49–66%, y 4–23%
 
 #### A2 — `ui/ui_panel.png` · רקע פאנל הצד
 | גודל | 480×1080, **אטום** · יחס ליצירה 9:16 · `fit ... ui/ui_panel.png --mode cover` · זמני |
@@ -215,36 +223,32 @@ No other content.
 ```
 
 #### A10 — `ui/ui_banner_victory.png` · באנר ניצחון · 900×300 · יחס 3:1 · זמני
+הטקסט נכתב בפונט הסטנדרטי (D34). ה־AI מצייר **באנר בלי טקסט**:
 ```text
 Wide banner, 3:1, transparent background. Original design, cartoon game UI style, thick
-dark-brown outline. A festive wooden or ribbon banner with gold trim, small stars and confetti
-around it, and the word "VICTORY!" in big bold rounded yellow letters with a dark outline.
-The text must be spelled exactly: VICTORY!
+dark-brown outline. A festive wooden banner with gold trim and ribbon ends, small stars and
+confetti around it. The center of the banner is a plain, evenly colored area for a word that will
+be added later. NO text, no letters.
+```
+מוסיפים את המילה:
+```
+python tools/asset_tool.py text assets_src/ui/banner_victory.png ui/ui_banner_victory.png "VICTORY!" --fill FFD54F
 ```
 
 #### A11 — `ui/ui_banner_defeat.png` · באנר הפסד · 900×300 · זמני
 ```text
 Wide banner, 3:1, transparent background. Original design, cartoon game UI style, thick
 dark-brown outline. A darker, slightly cracked wooden banner with a few deflated balloon scraps
-hanging from it, and the word "DEFEAT" in big bold rounded red letters with a dark outline.
-The text must be spelled exactly: DEFEAT
+hanging from it. The center is a plain area for a word added later. NO text, no letters.
 ```
-אם הטקסט יוצא משובש: מבקשים באנר ריק, ומוסיפים טקסט בעורך תמונות.
+```
+python tools/asset_tool.py text assets_src/ui/banner_defeat.png ui/ui_banner_defeat.png "DEFEAT" --fill EF5350
+```
 
 #### A12 — `fonts/font_digits_sheet.png` · ספרות (12 frames של 48×64)
-ספרות ב־AI יוצאות לא עקביות. **הדרך המומלצת היא לייצר מפונט**:
-1. מורידים פונט קרטוני חינמי עם רישיון **SIL OFL** (למשל מ־Google Fonts, סגנון "rounded bold" או "cartoon").
-2. שומרים אותו ב־`assets_src/fonts/`.
-3. מריצים:
-   ```
-   python tools/asset_tool.py digits assets_src/fonts/<font>.ttf --fill FFFFFF --stroke 1E140A
-   ```
-
-גיבוי ב־AI: מבקשים כל תו בנפרד, בסדר `0 1 2 3 4 5 6 7 8 9 / $`, עם תו קודם מצורף כרפרנס, ובונים עם `sheet`:
-```text
-A single character "<C>", 3:4, transparent background, centered: chunky rounded bold cartoon
-lettering, pure white fill with a thick dark-brown outline, no shadow. Exactly the same style,
-size and baseline as the attached character.
+**הוחלט (D34): בלי AI.** הגיליון נוצר מהפונט הסטנדרטי שבריפו:
+```
+python tools/asset_tool.py digits --fill FFFFFF --stroke 1E140A
 ```
 
 ### בלון ומגדלים
@@ -392,7 +396,7 @@ frames 4-5: grey smoke puffs drifting outward and fading; frame 5 nearly invisib
 | B1 | `sprites/fx_shadow.png` | 96×48 | צל רך מתחת לבלונים ולמגדלים, נותן עומק | RenderSystem מציירת צל לכל Sprite בשכבות Bloons ו־Towers (או שדה `hasShadow` ב־Sprite) | לא התחיל |
 | B2 | `ui/ui_shop_button_sheet.png` | 3 × 200×150 | רגיל / hover / נבחר | Pointer שומר hover, ו־ButtonSystem בוחרת frame | לא התחיל |
 | B3 | `ui/ui_hud_plate.png` | 260×64 | לוחית רקע למספרי ה־HUD | 3 ישויות Decoration ב־`createHud` | לא התחיל |
-| B4 | `ui/ui_title_plaque.png` | 440×120 | שלט עם שם המשחק בראש הפאנל | Decoration אחת, והזזת ה־HUD למטה ב־`data/ui.h` | לא התחיל |
+| B4 | `ui/ui_title_plaque.png` | 440×120 | שלט עם שם המשחק בראש הפאנל (טקסט מ־`asset_tool.py text`) | Decoration אחת, והזזת ה־HUD למטה ב־`data/ui.h` | לא התחיל |
 | B5 | `sprites/fx_leak_sheet.png` | 6 × 160×160 | הבזק אדום כשבלון בורח | `createEffect(Leak)` ב־LeakSystem | לא התחיל |
 | B6 | `sprites/fx_place_sheet.png` | 6 × 160×160 | ענן אבק כשמציבים מגדל | `createEffect(Place)` ב־PlacementSystem | לא התחיל |
 | B7 | `sprites/fx_splash_sheet.png` | 6 × 160×160 | התזת מים כשמציבים סירה | כמו B6, לפי `terrain` | לא התחיל |
@@ -425,11 +429,10 @@ white numbers. No text, no icons.
 ### B4 — `ui_title_plaque.png`
 ```text
 Wide UI sign, about 11:3, transparent background. Original design, cartoon style, thick
-dark-brown outline: a carved wooden sign with two small red balloons tied to its corners, and the
-title "<GAME TITLE>" in bold rounded yellow letters with a dark outline. Do not imitate any
-existing game's logo. Spell the title exactly as given.
+dark-brown outline: a carved wooden sign with two small red balloons tied to its corners and a
+plain center area for the title (added later with the standard font). NO text.
 ```
-(מחליפים את `<GAME TITLE>` בשם שתבחרו.)
+אחר כך: `python tools/asset_tool.py text <מקור> ui/ui_title_plaque.png "<GAME TITLE>"` (אחרי שהשורה נוספה ל־`sprites.h`).
 ### B5 — `fx_leak_sheet.png`
 ```text
 Sprite sheet, 6 square frames in one row, transparent background, cartoon style. A red warning
@@ -465,8 +468,8 @@ frame 0: normal. frame 1: clicking, hand slightly pressed with three short click
 ### B10 — `ui_banner_round.png`
 ```text
 Wide banner, about 4:1, transparent background, cartoon game UI style, thick dark-brown outline:
-a ribbon banner in warm red with the word "ROUND" in bold rounded white letters on the left half;
-the right half of the ribbon is plain (the game draws the number there). Spell exactly: ROUND
+a ribbon banner in warm red with a plain center. NO text (the word "ROUND" is added with the
+standard font, and the game draws the number).
 ```
 ### B11 — `ui_tooltip.png`
 ```text
@@ -476,9 +479,9 @@ area. No text.
 ```
 ### B12 — `fx_pop_word_sheet.png`
 ```text
-Sprite sheet, 4 frames in one row (each 4:3), transparent background, comic style: the word
-"POP!" in bold white letters with a dark outline and a small burst behind it.
-frame 0: small, frame 1: big, frame 2: slightly smaller, frame 3: faded. Spell exactly: POP!
+Sprite sheet, 4 frames in one row (each 4:3), transparent background, comic style: a small
+jagged white burst shape with a dark outline, plain center (the word "POP!" is added with the
+standard font on each frame). frame 0: small, frame 1: big, frame 2: slightly smaller, frame 3: faded.
 ```
 ### B13 — `app_icon.png`
 ```text
