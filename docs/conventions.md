@@ -48,9 +48,21 @@ struct PathMovementSystem {
 1. **רכיב = struct של נתונים בלבד:** בלי מתודות (חוץ מ־default member initializers), בלי ירושה, בלי מצביעים בעלים, בלי `std::string` או `std::vector`. אורך משתנה = מערך בגודל קבוע.
 2. **כל רכיב trivially copyable.** נבדק ב־`static_assert` ב־`components.h`. הסיבה: `DynamicBag` מנהל זיכרון עם `malloc`/`realloc`.
 3. **רכיב חדש** נרשם במקום אחד: `components/components.h` (רשימת `AllComponents` ו־`StoreType`). ה־`static_assert` על `MaxComponents` חייב לעבור.
+   **כוללים רק את `components/components.h`,** לעולם לא קובץ רכיב בודד (D30).
+   **גישה למנוע עוברת דרך `core/ecs.h`:** `maskOf`, `forEachEntity`, `findFirstEntity`, `component<T>`, `addTag<T>`, `createEntityChecked`. תבנית של מערכת:
+   ```cpp
+   void LifetimeSystem::update(float stepSeconds)
+   {
+       static const bagel::Mask lifetimeMask = maskOf<Lifetime>();   // built once, on first use
+       forEachEntity(lifetimeMask, [stepSeconds](bagel::Entity entity) {
+           Lifetime& lifetime = component<Lifetime>(entity);
+           ...
+       });
+   }
+   ```
 4. **מערכת = struct עם פונקציות סטטיות בלבד,** בלי מצב. כל מצב נמצא ברכיב.
 5. **לוגיקה רק במערכות.** פונקציית יצירה רק מרכיבה רכיבים ומאתחלת אותם מהטבלאות. היא לא מחליטה החלטות של משחק.
-6. **ישויות נוצרות רק דרך `src/entities/`.** אין `World::createEntity()` מחוץ לשם.
+6. **ישויות נוצרות רק דרך `src/entities/`,** עם `createEntityChecked()`. אין `World::createEntity()` מחוץ לשם (חוץ מהחימום, D27).
 7. **מחיקה רק דרך `DestroyRequest`.** אין קריאה ל־`World::destroyEntity()` מחוץ ל־CleanupSystem.
 8. **הפניה לישות** (`EntityId` בתוך רכיב) נבדקת מחדש לפני שימוש: האם ה־mask של הישות עדיין מתאים. במנוע אין generation counter.
 9. **masks נבנים בשימוש הראשון** (`static const` מקומי), לא באתחול סטטי. הסיבה: `ComponentInfo<T>::Index` נקבע באתחול דינמי, ואין סדר מובטח ביניהם.

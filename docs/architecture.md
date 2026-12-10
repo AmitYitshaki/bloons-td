@@ -38,71 +38,81 @@
 | רדיוס פצצה | אותו דבר, עם רדיוס הפיצוץ | CollisionSystem |
 | חוקיות הצבה | `b2World_OverlapShape` של בסיס המגדל מול `Path`, `Tower` ו־`Water` (מגדל יבשה). למגדל מים: בדיקה שהמרכז בתוך shape של `Water` | PlacementSystem |
 
-**נקודות לאימות בשלד הראשון (spike):** שאילתות world ב־3.2 מקבלות origin מסוג `b2Pos` (מעבירים `b2Pos_zero`). צריך לבדוק שבפועל sensor על body דינמי מזהה shapes של bodies קינמטיים. אם לא, CollisionSystem תריץ שאילתת overlap לכל קליע, וזה עדיין עובר דרך ה־broadphase.
+**אומת:** בקוד של Box2D 3.2 (`src/sensor.c`), sensor שואל את שלושת העצים (static, kinematic, dynamic). הבדיקה `a dart monkey pops a red bloon` ב־`tests/simulation_test.cpp` מראה שזה עובד גם בפועל. שאילתות world ב־3.2 מקבלות origin מסוג `b2Pos`, ומעבירים `b2Pos_zero`.
 
 **למה kinematic ו־dynamic:** ב־Box2D, bodies קינמטיים לא מתנגשים עם static או עם kinematic אחרים, ו־dynamic מתנגש עם כולם. לכן בלונים לא "נתקעים" במסלול או זה בזה, וקליע דינמי עם sensor מזהה אותם בלי שום תגובה פיזיקלית.
 
-## 3. ישויות (9)
+## 3. ישויות (10)
 כל ישות נוצרת רק דרך פונקציית יצירה ב־`src/entities/`.
 
-| ישות | פונקציית יצירה | רכיבים |
+| ישות | פונקציית יצירה (קובץ) | רכיבים |
 |---|---|---|
-| Level | `createLevel()` | Position, Sprite (רקע), RoundState, Spawner, PhysicsWorld. בנוסף יוצרת את ה־world ואת ה־static body של המסלול והמים |
-| Player | `createPlayer()` | Wallet, Lives, BuildMode |
-| Cursor | `createCursor()` | Position, Pointer |
-| Button | `createButton(action, towerKind, position)` | Position, Sprite, Button |
-| Bloon | `createBloon(layer, pathDistance)` | Position, Sprite, Body, Bloon, PathFollower |
-| Tower | `createTower(kind, position)` | Position, Sprite, Body, Tower, Cooldown, Target |
-| Projectile | `createProjectile(kind, from, direction)` | Position, Sprite, Body, Projectile, Lifetime |
-| PlacementPreview | `createPlacementPreview(towerKind)` | Position, Sprite, Preview |
-| Effect | `createEffect(effectKind, position)` | Position, Sprite, Animation, Lifetime |
+| Level | `createLevel()` (`level`) | Position, Sprite (רקע), RoundState, Spawner, PhysicsWorld. יוצרת גם את ה־world ו־static body אחד עם המסלול (capsules) והאגמים (polygons) |
+| Player | `createPlayer()` (`player`) | Wallet, Lives, BuildMode |
+| Cursor | `createCursor()` (`player`) | Position, Pointer |
+| Button | `createButton(...)` (`ui_elements`) | Position, Sprite, Button |
+| Decoration | `createDecoration(...)` (`ui_elements`) | Position, Sprite. תמונה סטטית: רקע הפאנל, אייקוני HUD, אייקוני החנות |
+| Bloon | `createBloon(world, layer, pathDistance)` (`bloon`) | Position, Sprite, Body (kinematic), Bloon, PathFollower |
+| Tower | `createTower(world, kind, center)` (`tower`) | Position, Sprite, Body (static), Tower, Cooldown, Target |
+| PlacementPreview | `createPlacementPreview(kind, center)` (`tower`) | Position, Sprite, Preview |
+| Projectile | `createProjectile(world, kind, origin, direction)` (`projectile`) | Position, Sprite, Body (dynamic + sensor), Projectile, Lifetime |
+| Effect | `createEffect(kind, center, tint)` (`effect`) | Position, Sprite, Animation, Lifetime |
+
+`createNewGame()` (`game_setup`) יוצרת את כל הישויות של משחק חדש. היא נקראת בעליית המשחק וב־RestartSystem.
+
+**Decoration** נוספה תוך כדי המימוש (D31). פאנל הצד, האייקונים ואייקוני החנות הם תמונות סטטיות. במקום מערכת או רכיב מיוחד, הם ישויות עם Position ו־Sprite בלבד, ו־RenderSystem מציירת אותם כמו כל דבר אחר.
 
 ## 4. רכיבים (25 מתוך `MaxComponents = 35`)
-כלל האחסון (D20): **D**ense לרכיבים של ישויות רבות (בלונים, קליעים, אפקטים), **S**parse לשאר, **T**ag לרכיב בלי שדות.
+כלל האחסון (D20): **D**ense לרכיבים של ישויות רבות (בלונים, קליעים, אפקטים), **S**parse לשאר, **T**ag לרכיב בלי שדות. מערכות ופונקציות יצירה כוללות **רק** את `components/components.h` (D30).
 
 | קובץ | רכיב | שדות | אחסון | כותבים | קוראים |
 |---|---|---|---|---|---|
 | common.h | `Position` | `x, y` (מרכז הישות) | D | PathMovement, Physics, Placement, Input | כמעט כולן |
-| | `Sprite` | `texture, frame, angle, tint, drawLayer` | D | יצירה, Targeting (זווית), Animation, Button (אפור), Placement (צבע) | Render |
-| | `Animation` | `frameCount, frameSeconds, elapsedSeconds` | S | Animation | Animation |
+| | `Sprite` | `texture, frame, width, height, rotationRadians, tintRgba, layer, visible` | D | יצירה, Targeting (סיבוב), Animation, Button (אפור, הסתרה), Placement | Render |
+| | `Animation` | `frameCount, secondsPerFrame, elapsedSeconds` | D | Animation | Animation |
 | | `Lifetime` | `remainingSeconds` | D | Lifetime | Lifetime |
-| | `DestroyRequest` | – | T | Collision, Pop, Leak, Lifetime, Restart | Cleanup |
-| physics.h | `Body` | `b2BodyId id` | D | יצירה | Physics, Collision, Targeting, Cleanup |
-| bloon.h | `Bloon` | `LayerKind layer` | D | יצירה | Pop, Leak, Spawn/RoundEnd (ספירה) |
-| | `PathFollower` | `segment, distance, speed` | D | PathMovement | Targeting, Pop |
+| | `DestroyRequest` | – | T | Collision, Pop, Leak, Lifetime, Placement, Restart | Cleanup |
+| physics.h | `Body` | `b2BodyId id` | D | יצירה | Physics, Cleanup |
+| bloon.h | `Bloon` | `LayerKind layer` | D | יצירה | Pop, Leak, Targeting, RoundEnd |
+| | `PathFollower` | `segment, segmentStartDistance, distance, speedPixelsPerSecond` | D | PathMovement | Targeting, Pop, Physics |
 | | `Popped` | – (אירוע) | T | Collision | Pop |
 | | `ReachedExit` | – (אירוע) | T | PathMovement | Leak |
 | tower.h | `Tower` | `TowerKind kind` | S | יצירה | Targeting, Attack |
 | | `Cooldown` | `remainingSeconds` | S | Attack | Attack |
 | | `Target` | `EntityId bloon` | S | Targeting | Attack |
-| projectile.h | `Projectile` | `ProjectileKind kind` | D | יצירה | Collision |
-| player.h | `Wallet` | `money` | S | Pop, Placement, RoundEnd, Restart | Button, Placement, Hud |
+| projectile.h | `Projectile` | `ProjectileKind kind` | D | יצירה | Collision, Physics |
+| player.h | `Wallet` | `money` | S | Pop, Placement, RoundEnd | Button, Placement, Hud |
 | | `Lives` | `lives` | S | Leak | GameEnd, Hud |
-| | `BuildMode` | `active, TowerKind towerKind` | S | Button, Placement | Placement |
-| | `Pointer` | `x, y, leftDown, leftWasDown, rightDown, rightWasDown, cancelPressed` | S | Input | Button, Placement |
-| level.h | `RoundState` | `round, Phase phase` | S | RoundStart, RoundEnd, GameEnd | Game loop, Spawn, Button, Hud |
-| | `Spawner` | `groupIndex, spawnedInGroup, secondsToNext` | S | Spawn, RoundStart | RoundEnd |
-| | `PhysicsWorld` | `b2WorldId id` | S | createLevel | Physics, Collision, Targeting, Placement |
+| | `BuildMode` | `active, towerKind` | S | Button, Placement | Placement |
+| | `Pointer` | `x, y, leftPressed, rightPressed, cancelPressed` ("pressed" = רק בפריים של הלחיצה) | S | Input | Button, Placement |
+| level.h | `RoundState` | `round, Phase phase` | S | RoundStart, RoundEnd, GameEnd | Game loop, Spawn, Button, Placement, Hud |
+| | `Spawner` | `groupIndex, spawnedInGroup, secondsToNext, finished` | S | Spawn, RoundStart | RoundEnd |
+| | `PhysicsWorld` | `b2WorldId id` | S | createLevel | כל מי שקורא ל־Box2D, Cleanup |
 | | `StartRoundRequest` | – | T | Button | RoundStart |
 | | `RestartRequest` | – | T | Button | Restart |
-| ui.h | `Button` | `ButtonAction action, TowerKind towerKind, width, height` | S | יצירה | Button |
-| | `Preview` | `TowerKind towerKind, valid` | S | Placement | Render (עיגול טווח) |
+| ui.h | `Button` | `ButtonAction action, towerKind, width, height` | S | יצירה | Button, Hud (מחירים) |
+| | `Preview` | `towerKind, valid` | S | Placement | Render (עיגול טווח) |
 
-**הפניה לישות אחרת** (`Target.bloon`): במנוע אין generation counter. id של ישות שנמחקה יכול להימסר לישות חדשה. לכן מי שקורא הפניה בודק אותה מחדש: האם לישות עדיין יש את ה־mask של בלון. בפועל `Target` מחושב מחדש בכל צעד, לפני Attack, ולכן ההפניה תמיד טרייה.
+**הפניה לישות אחרת** (`Target.bloon`): במנוע אין generation counter. id של ישות שנמחקה יכול להימסר לישות חדשה. לכן AttackSystem בודקת לפני כל ירייה שלישות יש עדיין את ה־mask של בלון. `Target` מחושב מחדש בכל צעד, לפני Attack.
+
+**קיבולת (D27):** `ENTITY_CAPACITY = 1600`. בעליית המשחק `warmUpComponentStorage()` מגדילה כל store לקיבולת הזו, כדי לעקוף את הבאג ב־`DynamicBag::ensure`. יצירת ישות מעבר לקיבולת עוצרת את התוכנית עם הודעה ברורה (`createEntityChecked`). בבדיקת העומס, השיא היה 193 ישויות חיות.
 
 ## 5. מערכות (20) ולולאת המשחק
 
 ### 5.1 הלולאה (`core/game.cpp`)
 ```
-while (running):
-    inputSystems()                      // פעם בפריים
-    accumulator += frameSeconds
-    while (accumulator >= STEP):        // STEP = 1/60
-        if (phase == Active): simulationSystems(STEP)
-        accumulator -= STEP
-    renderSystems(frameSeconds)         // פעם בפריים
+runFrame(frameSeconds):
+    InputSystem, ButtonSystem, PlacementSystem, RoundStartSystem, RestartSystem
+    CleanupSystem                              // מחיקת המשחק הישן אחרי Restart
+    accumulator += min(frameSeconds, 0.25)
+    while accumulator >= 1/60:
+        if phase is Preparing or Active: runSimulationStep(1/60)     // D28
+        accumulator -= 1/60
+    AnimationSystem, RenderSystem, HudSystem
+present()
 ```
-ה־accumulator מוגבל, למשל ל־0.25 שניות, כדי למנוע "ספירלת מוות" אחרי עצירה ב־debugger.
+- **`runSimulationStep`** היא פונקציה חופשית וציבורית. הבדיקות מריצות את הסימולציה דרכה, בלי חלון.
+- **מערכות שצריכות את SDL** (Input, Render, Hud) מקבלות את `SdlContext` כפרמטר. אין renderer גלובלי (D29).
 
 ### 5.2 סדר הריצה
 🧱 = קוראת ל־Box2D.
@@ -110,39 +120,39 @@ while (running):
 **קלט, בכל פריים (`systems/input/`)**
 | # | מערכת | אחריות |
 |---|---|---|
-| 1 | InputSystem | אירועי SDL ← `Pointer` של ה־Cursor, ובקשת יציאה |
-| 2 | ButtonSystem | לחיצה על כפתור ← `BuildMode` / `StartRoundRequest` / `RestartRequest`. בנוסף צובעת באפור כפתור שאין כסף בשבילו |
-| 3 | PlacementSystem 🧱 | במצב בנייה: מזיזה את ה־Preview, בודקת חוקיות, מציבה ומורידה מחיר, או מבטלת |
-| 4 | RestartSystem | מסמנת את כל הישויות למחיקה, ויוצרת מחדש Level, Player, Cursor וכפתורים |
-| 5 | RoundStartSystem | Preparing + `StartRoundRequest` ← Active, ומאפסת את ה־Spawner לסיבוב |
+| 1 | InputSystem | אירועי SDL ← `Pointer` ו־`Position` של ה־Cursor, בקואורדינטות לוגיות. מחזירה false כשהחלון נסגר |
+| 2 | ButtonSystem | לחיצה ← `BuildMode` / `StartRoundRequest` / `RestartRequest`. בנוסף: קנייה שאין כסף בשבילה באפור, Start באפור מחוץ ל־Preparing, Restart מוסתר עד סוף המשחק |
+| 3 | PlacementSystem 🧱 | במצב בנייה: מגדל־רפאים תחת הסמן וחוקיות (`isSpotValid`). לחיצה שמאלית מציבה ומשלמת. לחיצה ימנית, Esc או סוף המשחק מבטלים |
+| 4 | RestartSystem | `RestartRequest` ← `DestroyRequest` לכל הישויות, ו־`createNewGame()` |
+| 5 | RoundStartSystem | Preparing + `StartRoundRequest` ← Active, ומאפסת את ה־Spawner |
 
-**סימולציה, dt קבוע, רק ב־Active (`systems/simulation/`)**
+**סימולציה, dt קבוע (`systems/simulation/`)**
 | # | מערכת | אחריות |
 |---|---|---|
-| 6 | SpawnSystem | יוצרת בלונים לפי `ROUNDS[round]` |
-| 7 | PathMovementSystem | מקדמת `PathFollower` ומחשבת `Position`. בסוף המסלול מוסיפה `ReachedExit` |
-| 8 | TargetingSystem 🧱 | לכל מגדל: שאילתת עיגול בטווח, ובחירת הבלון עם `distance` מקסימלי ← `Target` וזווית ה־Sprite |
-| 9 | AttackSystem | מורידה `Cooldown`. כשהמגדל מוכן ויש לו מטרה, יוצרת קליע ומאפסת את ההמתנה |
-| 10 | PhysicsSystem 🧱 | דוחפת את מיקומי הבלונים ל־bodies, מריצה `b2World_Step`, ומעתיקה את מיקומי הקליעים ל־`Position` |
-| 11 | CollisionSystem 🧱 | sensor events ← `Popped` לבלון (חץ), או שאילתת רדיוס ← `Popped` לכל הבלונים בה ואפקט פיצוץ (פצצה). הקליע מקבל `DestroyRequest` |
-| 12 | PopSystem | `Popped` ← +$1, ילדים לפי `LAYERS`, אפקט pop, `DestroyRequest` |
+| 6 | SpawnSystem | ב־Active: יוצרת בלונים לפי `ROUNDS[round]`, קבוצה אחרי קבוצה |
+| 7 | PathMovementSystem | מקדמת `PathFollower`, מחשבת `Position`, ו־`ReachedExit` בסוף המסלול |
+| 8 | TargetingSystem 🧱 | `queryCircle` ברדיוס הטווח, ובחירת הבלון עם `distance` מקסימלי ← `Target` וסיבוב ה־Sprite |
+| 9 | AttackSystem | `Cooldown`. כשהמגדל מוכן ויש לו מטרה תקפה, יוצרת קליע לכיוון המטרה |
+| 10 | PhysicsSystem 🧱 | בלונים ← `b2Body_SetTransform`, `b2World_Step(1/60, 4)`, קליעים ← `Position` |
+| 11 | CollisionSystem 🧱 | `b2World_GetSensorEvents`. חץ ← `Popped`. פצצה ← `queryCircle` ברדיוס הפיצוץ ← `Popped` ואפקט. הקליע ← `DestroyRequest` |
+| 12 | PopSystem | `Popped` ← +$1, ילדים לפי `LAYERS`, אפקט pop בצבע השכבה, `DestroyRequest` |
 | 13 | LeakSystem | `ReachedExit` ← `Lives -= leakCost`, `DestroyRequest` |
-| 14 | LifetimeSystem | מורידה `Lifetime`. ב־0 מוסיפה `DestroyRequest` |
-| 15 | RoundEndSystem | ה־Spawner סיים ואין בלונים ← בונוס, round++, Preparing |
-| 16 | GameEndSystem | חיים ≤ 0 ← Lost. הסיבוב האחרון הושלם ← Won |
-| 17 | CleanupSystem 🧱 | לכל `DestroyRequest`: `b2DestroyBody` (אם יש `Body`), ואחר כך `World::destroyEntity` |
+| 14 | LifetimeSystem | `Lifetime` ← `DestroyRequest` |
+| 15 | RoundEndSystem | Active, ה־Spawner סיים, ואין בלונים ← בונוס, round++, Preparing |
+| 16 | GameEndSystem | חיים ≤ 0 ← Lost (נבדק ראשון). round == 10 ← Won |
+| 17 | CleanupSystem 🧱 | שלושה מעברים: `b2DestroyBody` ← `b2DestroyWorld` (של Level שנמחק) ← `World::destroyEntity` |
 
 **ציור, בכל פריים (`systems/render/`)**
 | # | מערכת | אחריות |
 |---|---|---|
-| 18 | AnimationSystem | מקדמת את ה־frame לפי `Animation` |
-| 19 | RenderSystem | מציירת Sprites לפי `drawLayer`, ואת עיגול הטווח של ה־Preview |
-| 20 | HudSystem | כסף, חיים, סיבוב X/10, והודעת ניצחון או הפסד |
+| 18 | AnimationSystem | `frame = elapsed / secondsPerFrame`, נעצר ב־frame האחרון |
+| 19 | RenderSystem | ניקוי המסך, ומעבר אחד על הישויות לכל `DrawLayer`. עיגול הטווח של ה־Preview מצויר אחרי שכבת המגדלים |
+| 20 | HudSystem | כסף, חיים, סיבוב X/10, מחירי החנות (באדום כשאין מספיק כסף), ובאנר ניצחון או הפסד |
 
 **הערות לסדר:**
-- **CleanupSystem רצה גם מחוץ ל־Active,** כדי לטפל ב־Restart. בפועל היא נקראת אחרי הקלט וגם בסוף הסימולציה.
-- **LifetimeSystem נמצאת בסימולציה.** אפקט שהתחיל בסוף סיבוב "קופא" עד הסיבוב הבא. זה מקובל בדמו, ואפשר להעביר אותה ל־render אם זה יפריע.
 - **Collision רצה מיד אחרי Physics,** כי אירועי ה־sensor תקפים רק עד הצעד הבא.
+- **Pop רצה לפני Leak.** בלון שהתפוצץ והגיע ליציאה באותו צעד נחשב פיצוץ, והילדים שלו ממשיכים.
+- **הסימולציה רצה גם ב־Preparing** (D28): קליעים ואפקטים מסיימים את הדרך שלהם אחרי סוף הסיבוב. Spawn ו־RoundEnd פועלות רק ב־Active.
 
 ## 6. נתונים (`src/data/`)
 | קובץ | תוכן |
@@ -159,37 +169,39 @@ while (running):
 ## 7. עץ הקוד
 ```
 bloons-td/
-├─ CMakeLists.txt  CMakePresets.json  README.md  CLAUDE.md  AGENTS.md
+├─ CMakeLists.txt  CMakePresets.json  CMakeUserPresets.example.json  README.md  CLAUDE.md  AGENTS.md
 ├─ .vscode/  .gitignore  .gitattributes  .clang-format
 ├─ engine/bagel.h                      ← של המרצה, בלי שינויים (D04)
 ├─ external/  SDL/  SDL_image/  box2d/  VERSIONS.md
-├─ assets/    sprites/  ui/  maps/  fonts/     ← מועתק ל־<exe dir>/assets
-├─ assets_src/                         ← רפרנסים ו־prompts, לא מועתק
-├─ docs/      game-design.md  architecture.md  decisions.md  conventions.md  assets-guide.md
-├─ tests/
+├─ assets/    maps/  ui/  fonts/  sprites/        ← מועתק ל־<exe dir>/assets
+├─ docs/      game-design.md  architecture.md  decisions.md  conventions.md  assets-guide.md  gaps.md
+├─ tests/     simulation_test.cpp  render_smoke.cpp
+├─ tools/     make_placeholder_assets.py
 └─ src/
-   ├─ core/        main.cpp  game.h/.cpp  log.h
-   │               sdl_context.h/.cpp   physics.h/.cpp
+   ├─ core/        main.cpp  game.h/.cpp  ecs.h  vec2.h  log.h/.cpp
+   │               path.h/.cpp  physics.h/.cpp  sdl_context.h/.cpp
    ├─ data/        bloons.h  towers.h  map.h  rounds.h  ui.h  sprites.h
-   ├─ components/  components.h  common.h  physics.h  bloon.h  tower.h
+   ├─ components/  components.h/.cpp  common.h  physics.h  bloon.h  tower.h
    │               projectile.h  player.h  level.h  ui.h
-   ├─ entities/    level  player  cursor  button  bloon  tower
-   │               projectile  placement_preview  effect          (.h/.cpp)
+   ├─ entities/    level  player  ui_elements  bloon  tower  projectile  effect  game_setup   (.h/.cpp)
    └─ systems/
-      ├─ input/       input  button  placement  restart  round_start
-      ├─ simulation/  spawn  path_movement  targeting  attack  physics
-      │               collision  pop  leak  lifetime  round_end  game_end  cleanup
-      └─ render/      animation  render  hud                        (.h/.cpp)
+      ├─ input/       input  button  placement  restart  round_start             (_system.h/.cpp)
+      ├─ simulation/  spawn  path_movement  targeting  attack  physics  collision
+      │               pop  leak  lifetime  round_end  game_end  cleanup
+      └─ render/      animation  render  hud
 ```
-- **שמות קבצים:** קבצי מערכות נקראים `<name>_system.h/.cpp` (למשל `path_movement_system.cpp`), וקבצי ישויות `<entity>.h/.cpp`. בעץ מופיעים בלי הסיומת, לקיצור.
-- **`components/components.h`** כולל את כל קבצי הרכיבים, ומחזיק במקום אחד את כל ה־`StoreType` specializations, את `AllComponents` ואת ה־`static_assert`s: מספר רכיבים ≤ `MaxComponents`, וכולם trivially copyable.
-- **`CLAUDE.md` / `AGENTS.md`:** הפניה קצרה ל־`docs/conventions.md` ול־`docs/architecture.md`, כדי שכלי AI (Claude Code, Codex) יעבדו לפי אותם כללים.
+- **`core/ecs.h`:** עזרים מעל המנוע: `maskOf<...>()`, `forEachEntity(mask, f)`, `findFirstEntity(mask)`, `component<T>(e)`, `addTag<T>(e)`, `createEntityChecked()`.
+- **`core/path.h`:** גאומטריה של המסלול: מרחק ← נקודה, וקידום מטמון המקטע.
+- **`core/physics.h`:** קטגוריות, המרת Entity↔userData, `queryCircle`, `findPhysicsWorld`.
+- **`components/components.h`:** כולל את כל קבצי הרכיבים, ומחזיק את כל ה־`StoreType` specializations, את `AllComponents`, את ה־`static_assert`s ואת `ENTITY_CAPACITY`.
+- **`tools/make_placeholder_assets.py`:** מייצר את ה־assets הזמניים. המפה מצוירת מאותן קואורדינטות של `data/map.h`.
 
-## 8. סדר המימוש (פרוסות שכל אחת מהן רצה)
-1. **שלד:** חלון, לולאה, כל הרכיבים ופונקציות היצירה, וכל המערכות ריקות. מתקמפל ורץ.
-2. בלון שנע לאורך המסלול (Spawn, PathMovement, Render).
-3. מגדל שיורה (Targeting, Attack, Physics, Collision, Pop, Cleanup).
-4. כלכלה ובריחה (Pop $, Leak, Hud).
-5. חנות והצבה (Button, Placement, Preview).
-6. סיבובים וסיום (RoundStart, RoundEnd, GameEnd, Restart).
-7. אפקטים ואנימציה, ומבחן עומס על סיבוב 10.
+## 8. מצב המימוש (11.12.2026)
+כל 7 הפרוסות מומשו ונבדקו ב־Linux (GCC 13) וב־cross-compile ל־Windows (MinGW-w64 GCC 13). פירוט הבדיקות והפערים ב־[`gaps.md`](gaps.md).
+1. ✅ שלד: חלון, לולאה, רכיבים, פונקציות יצירה ומערכות.
+2. ✅ בלון שנע לאורך המסלול.
+3. ✅ מגדל שיורה: Targeting, Attack, Physics, Collision, Pop, Cleanup.
+4. ✅ כלכלה ובריחה.
+5. ✅ חנות והצבה.
+6. ✅ סיבובים, סיום ו־Restart.
+7. ✅ אפקטים ואנימציה. מבחן עומס: 91 מגדלים, כל 10 הסיבובים, שיא של 193 ישויות חיות, כ־21 מיקרו־שניות לצעד ב־Release.
