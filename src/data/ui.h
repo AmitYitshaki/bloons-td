@@ -1,0 +1,62 @@
+// Screen layout and UI colors (docs/game-design.md §2 and §7). The game draws in a fixed
+// logical resolution; SDL scales it to the window with letterboxing (D25).
+#pragma once
+
+#include "core/vec2.h"
+#include "data/towers.h"
+
+#include <cstdint>
+
+namespace bloons {
+
+constexpr int LOGICAL_WIDTH = 1920;
+constexpr int LOGICAL_HEIGHT = 1080;
+
+constexpr float PANEL_LEFT = 1440.0f;
+constexpr float PANEL_WIDTH = 480.0f;
+constexpr float PANEL_CENTER_X = PANEL_LEFT + PANEL_WIDTH / 2.0f;
+
+// HUD rows: an icon followed by a number.
+constexpr float HUD_ICON_X = 1490.0f;
+constexpr float HUD_TEXT_X = 1530.0f;
+constexpr float HUD_MONEY_Y = 60.0f;
+constexpr float HUD_LIVES_Y = 130.0f;
+constexpr float HUD_ROUND_Y = 200.0f;
+constexpr float HUD_ICON_SIZE = 48.0f;
+constexpr float HUD_DIGIT_HEIGHT = 48.0f;
+
+// Shop: 2 columns x 4 rows; button (column, row) sells SHOP_LAYOUT[row][column].
+constexpr float SHOP_COLUMN_X[2] = {1560.0f, 1800.0f};
+constexpr float SHOP_ROW_Y[4] = {350.0f, 515.0f, 680.0f, 845.0f};
+constexpr TowerKind SHOP_LAYOUT[4][2] = {
+    {TowerKind::DartMonkey, TowerKind::DartMonkeyFast},
+    {TowerKind::BombCannon, TowerKind::BombCannonFast},
+    {TowerKind::MonkeyBoat, TowerKind::MonkeyBoatFast},
+    {TowerKind::CannonBoat, TowerKind::CannonBoatFast},
+};
+constexpr float SHOP_BUTTON_WIDTH = 200.0f;
+constexpr float SHOP_BUTTON_HEIGHT = 150.0f;
+constexpr float SHOP_ICON_SIZE = 96.0f;
+constexpr float SHOP_ICON_OFFSET_Y = -18.0f;   // icon center relative to the button center
+constexpr float SHOP_PRICE_OFFSET_Y = 50.0f;   // price center relative to the button center
+constexpr float SHOP_PRICE_DIGIT_HEIGHT = 30.0f;
+
+constexpr Vec2 START_BUTTON_POSITION{PANEL_CENTER_X, 995.0f};
+constexpr Vec2 RESTART_BUTTON_POSITION{720.0f, 680.0f};
+constexpr float WIDE_BUTTON_WIDTH = 300.0f;
+constexpr float WIDE_BUTTON_HEIGHT = 96.0f;
+
+constexpr Vec2 BANNER_POSITION{720.0f, 460.0f};
+constexpr float BANNER_WIDTH = 900.0f;
+constexpr float BANNER_HEIGHT = 300.0f;
+
+// Colors, as 0xRRGGBBAA.
+constexpr std::uint32_t TINT_NONE = 0xFFFFFFFF;
+constexpr std::uint32_t TINT_DISABLED = 0x707070FF;
+constexpr std::uint32_t TINT_PREVIEW = 0xFFFFFFB4;
+constexpr std::uint32_t TINT_RANGE_VALID = 0x50FF50FF;
+constexpr std::uint32_t TINT_RANGE_INVALID = 0xFF5050FF;
+constexpr std::uint32_t TINT_TEXT = 0xFFFFFFFF;
+constexpr std::uint32_t TINT_TEXT_UNAFFORDABLE = 0xFF7070FF;
+
+} // namespace bloons

@@ -1,0 +1,25 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "clion-mingw",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "C:/Program Files/JetBrains/CLion <VERSION>/bin/mingw/bin/gcc.exe",
+        "CMAKE_CXX_COMPILER": "C:/Program Files/JetBrains/CLion <VERSION>/bin/mingw/bin/g++.exe",
+        "CMAKE_MAKE_PROGRAM": "C:/Program Files/JetBrains/CLion <VERSION>/bin/ninja/win/x64/ninja.exe"
+      },
+      "environment": {
+        "PATH": "C:/Program Files/JetBrains/CLion <VERSION>/bin/mingw/bin;$penv{PATH}"
+      }
+    },
+    { "name": "my-debug", "displayName": "Debug (CLion MinGW)", "inherits": ["clion-mingw", "debug"] },
+    { "name": "my-release", "displayName": "Release (CLion MinGW)", "inherits": ["clion-mingw", "release"] },
+    { "name": "my-tests", "displayName": "Debug + tests (CLion MinGW)", "inherits": ["clion-mingw", "tests"] }
+  ],
+  "buildPresets": [
+    { "name": "my-debug", "configurePreset": "my-debug" },
+    { "name": "my-release", "configurePreset": "my-release" },
+    { "name": "my-tests", "configurePreset": "my-tests" }
+  ]
+}
