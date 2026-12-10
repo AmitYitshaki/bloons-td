@@ -4,6 +4,7 @@
 
 # Third-party sources are vendored copies: store them byte-for-byte.
 external/** -text
+engine/** -text
 
 # Binary assets
 *.png binary
