@@ -26,8 +26,12 @@ Commands (run from the repository root; requires Pillow: pip install pillow):
   python tools/asset_tool.py split <image> <frame-count> <output-prefix>
       Cuts a generated sheet into frames (to fix one frame and rebuild with `sheet`).
 
-  python tools/asset_tool.py digits <font.ttf> [--fill FFFFFF] [--stroke 1E140A]
-      Draws the digits sheet (0-9 / $) from a font file, e.g. a free cartoon font.
+  python tools/asset_tool.py digits [font.ttf] [--fill FFFFFF] [--stroke 1E140A]
+      Draws the digits sheet (0-9 / $); the default font is the game's standard font (D34).
+
+  python tools/asset_tool.py text <image> <target> "<TEXT>" [--fill FFD54F] [--stroke 140C06]
+      Fits a text-free banner image to the target and writes TEXT on it, centered, with the
+      game's standard font (assets_src/fonts/DejaVuSans-Bold.ttf, D34).
 
   python tools/asset_tool.py check
       Verifies every texture: file exists, exact size, transparency where required, and that no
@@ -46,6 +50,7 @@ SPRITES_HEADER = ROOT / "src" / "data" / "sprites.h"
 ASSETS = ROOT / "assets"
 OPAQUE = {"maps/map_meadow.png", "ui/ui_panel.png"}   # full backgrounds, no transparency needed
 DIGIT_CHARACTERS = "0123456789/$"
+STANDARD_FONT = ROOT / "assets_src" / "fonts" / "DejaVuSans-Bold.ttf"
 
 
 def load_specs():
@@ -141,13 +146,34 @@ def command_digits(args):
     frames, width, height = spec_for(target)
     fill = tuple(int(args.fill[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
     stroke = tuple(int(args.stroke[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
-    font = ImageFont.truetype(args.font, int(height * 0.82))
+    font = ImageFont.truetype(str(args.font), int(height * 0.82))
     sheet = Image.new("RGBA", (width * frames, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(sheet)
     for index, character in enumerate(DIGIT_CHARACTERS[:frames]):
         draw.text((index * width + width / 2, height / 2), character, font=font, fill=fill, anchor="mm",
                   stroke_width=max(2, height // 16), stroke_fill=stroke)
     save(sheet, target)
+
+
+def hex_color(value):
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+def command_text(args):
+    frames, width, height = spec_for(args.target)
+    image = fit_image(Image.open(args.image), (width * frames, height), args.mode)
+    draw = ImageDraw.Draw(image)
+    # Largest font size whose text fits in 80% of the width and 45% of the height.
+    size = height
+    while size > 8:
+        font = ImageFont.truetype(str(args.font), size)
+        left, top, right, bottom = draw.textbbox((0, 0), args.text, font=font, stroke_width=max(2, size // 18))
+        if right - left <= image.width * 0.8 and bottom - top <= image.height * 0.45:
+            break
+        size -= 2
+    draw.text((image.width / 2, image.height / 2), args.text, font=font, fill=hex_color(args.fill), anchor="mm",
+              stroke_width=max(2, size // 18), stroke_fill=hex_color(args.stroke))
+    save(image, args.target)
 
 
 def command_check(_):
@@ -199,13 +225,21 @@ def main():
     split.add_argument("count", type=int)
     split.add_argument("prefix")
     digits = sub.add_parser("digits")
-    digits.add_argument("font")
+    digits.add_argument("font", nargs="?", default=STANDARD_FONT)
     digits.add_argument("--fill", default="FFFFFF")
     digits.add_argument("--stroke", default="1E140A")
+    text = sub.add_parser("text")
+    text.add_argument("image")
+    text.add_argument("target")
+    text.add_argument("text")
+    text.add_argument("--font", default=STANDARD_FONT)
+    text.add_argument("--fill", default="FFD54F")
+    text.add_argument("--stroke", default="140C06")
+    text.add_argument("--mode", choices=["contain", "cover", "stretch"], default="contain")
     sub.add_parser("check")
     args = parser.parse_args()
     handlers = {"specs": command_specs, "fit": command_fit, "sheet": command_sheet, "split": command_split,
-                "digits": command_digits, "check": command_check}
+                "digits": command_digits, "text": command_text, "check": command_check}
     sys.exit(handlers[args.command](args) or 0)
 
 
