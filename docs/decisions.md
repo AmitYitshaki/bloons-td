@@ -173,6 +173,12 @@
 - **חלופות:** HudSystem מציירת אותם בעצמה. אבל הפאנל חייב להיות מתחת לכפתורים, שהם ישויות, ואז HudSystem הייתה צריכה לרוץ באמצע RenderSystem.
 - **נימוק:** אין רכיב חדש ואין מערכת חדשה, וסדר הציור נקבע רק לפי `DrawLayer`.
 
+### D32 — רישום ה־deleters של רכיבי Sparse בזמן ריצה (2026-12-11)
+- **הבעיה (נמצאה בסשן הלילי):** ב־`SparseStore<T>` יש חבר סטטי `RegisterHelper<T> _reg{del}`, שאמור לרשום את פונקציית המחיקה. אבל חבר סטטי של class template נוצר (instantiated) רק אם משהו משתמש בו, ואף אחד לא משתמש ב־`_reg`. התוצאה: `World::destroyEntity` מנקה את ביטי ה־mask של רכיבי Sparse, אבל משאיר את הרשומות שלהם במאגר. זה לא משחית נתונים, אבל הזיכרון גדל עם כל ישות שנמחקת. בדקתי בבדיקה ייעודית: ב־GCC 13 (Linux, Debug ו־Release) אף אחד מ־12 רכיבי ה־Sparse לא היה רשום.
+- **החלטה:** `registerSparseDeleters()` (נקראת מתוך `warmUpComponentStorage()`) רושמת את `SparseStore<T>::del` לכל רכיב Sparse דרך ה־API הציבורי `World::registerDeleter<T>`. הרישום קורה בזמן ריצה, כש־`ComponentInfo<T>::Index` כבר מאותחל.
+- **חלופות:** explicit instantiation של `SparseStore<T>`. זה היה מפעיל את `_reg` באתחול הסטטי, אבל אז `Index` עלול עוד לא להיות מאותחל (אין סדר מובטח), והפונקציה הייתה נרשמת במקום הלא נכון. זה גרוע יותר מבלי לרשום בכלל.
+- **נבדק:** הבדיקה `destroying an entity keeps the Sparse components of the others intact`, ו־ASan על כל הבדיקות. **לדווח למרצה** יחד עם הבאג ב־`ensure` (`docs/gaps.md`).
+
 ## תהליך עבודה
 
 ### D23 — תיעוד ב־Markdown בתוך הריפו (2026-12-10)
