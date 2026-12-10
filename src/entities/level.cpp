@@ -7,6 +7,17 @@
 namespace bloons {
 namespace {
 
+void addPolygon(b2BodyId body, const b2ShapeDef& shapeDefinition, const PolygonArea& area)
+{
+    b2Vec2 points[MAX_AREA_POINTS];
+    for (int index = 0; index < area.pointCount; ++index) {
+        points[index] = toBox2D(area.points[index]);
+    }
+    const b2Hull hull = b2ComputeHull(points, area.pointCount);
+    const b2Polygon polygon = b2MakePolygon(&hull, 0.0f);
+    b2CreatePolygonShape(body, &shapeDefinition, &polygon);
+}
+
 void createStaticTerrain(b2WorldId world, bagel::Entity level)
 {
     b2BodyDef bodyDefinition = b2DefaultBodyDef();
@@ -22,17 +33,16 @@ void createStaticTerrain(b2WorldId world, bagel::Entity level)
         b2CreateCapsuleShape(terrain, &pathShape, &capsule);
     }
 
-    // The lakes: convex polygons.
+    // Lakes (water towers only) and forests (no towers): convex polygons.
     b2ShapeDef waterShape = b2DefaultShapeDef();
     waterShape.filter.categoryBits = PhysicsCategory::Water;
-    for (const LakeDefinition& lake : LAKES) {
-        b2Vec2 points[MAX_LAKE_POINTS];
-        for (int index = 0; index < lake.pointCount; ++index) {
-            points[index] = toBox2D(lake.points[index]);
-        }
-        const b2Hull hull = b2ComputeHull(points, lake.pointCount);
-        const b2Polygon polygon = b2MakePolygon(&hull, 0.0f);
-        b2CreatePolygonShape(terrain, &waterShape, &polygon);
+    for (const PolygonArea& lake : LAKES) {
+        addPolygon(terrain, waterShape, lake);
+    }
+    b2ShapeDef forestShape = b2DefaultShapeDef();
+    forestShape.filter.categoryBits = PhysicsCategory::Forest;
+    for (const PolygonArea& forest : FORESTS) {
+        addPolygon(terrain, forestShape, forest);
     }
 }
 

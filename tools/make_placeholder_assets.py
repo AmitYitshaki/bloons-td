@@ -20,17 +20,19 @@ from PIL import Image, ImageDraw, ImageFont
 
 # --- Copied from src/data/map.h -------------------------------------------------------------------
 PLAY_AREA = (1440, 1080)
-PATH_POINTS = [(-40, 300), (260, 300), (260, 820), (560, 820), (560, 180),
-               (880, 180), (880, 760), (1180, 760), (1180, 420), (1500, 420)]
+PATH_POINTS = [(-40, 180), (300, 180), (300, 520), (120, 520), (120, 880), (520, 880), (520, 330),
+               (760, 330), (760, 700), (1000, 700), (1000, 160), (1260, 160), (1260, 940), (900, 940),
+               (900, 1120)]
 PATH_WIDTH = 90
-LAKES = [((410, 560), 90), ((1030, 470), 90), ((1300, 880), 110)]   # regular octagons: center, radius
+LAKES = [((150, 350), 60, 60), ((880, 490), 70, 70), ((1130, 560), 70, 230)]   # octagons: center, rx, ry
+FORESTS = [(175, 600, 330, 825), (700, 40, 950, 250)]                         # rectangles: l, t, r, b
 # ---------------------------------------------------------------------------------------------------
 
 OUTLINE = (40, 30, 20, 255)
 
 
-def octagon(center, radius):
-    return [(center[0] + radius * math.cos(i * math.pi / 4), center[1] + radius * math.sin(i * math.pi / 4))
+def octagon(center, radius_x, radius_y):
+    return [(center[0] + radius_x * math.cos(i * math.pi / 4), center[1] + radius_y * math.sin(i * math.pi / 4))
             for i in range(8)]
 
 
@@ -64,15 +66,25 @@ def make_map(out):
         for point in PATH_POINTS:
             draw.ellipse([point[0] - w / 2, point[1] - w / 2, point[0] + w / 2, point[1] + w / 2], fill=color)
 
-    for center, radius in LAKES:
-        draw.polygon(octagon(center, radius + 6), fill=(70, 120, 60, 255))
-        draw.polygon(octagon(center, radius), fill=(52, 128, 200, 255))
-        draw.polygon(octagon(center, radius * 0.7), fill=(70, 150, 220, 255))
+    for center, rx, ry in LAKES:
+        draw.polygon(octagon(center, rx + 6, ry + 6), fill=(70, 120, 60, 255))
+        draw.polygon(octagon(center, rx, ry), fill=(52, 128, 200, 255))
+        draw.polygon(octagon(center, rx * 0.7, ry * 0.85), fill=(70, 150, 220, 255))
+
+    for left, top, right, bottom in FORESTS:   # dense trees: no building here
+        draw.rounded_rectangle([left, top, right, bottom], radius=30, fill=(58, 110, 46, 255))
+        for y in range(int(top) + 22, int(bottom) - 10, 36):
+            for x in range(int(left) + 22 + (y // 36 % 2) * 18, int(right) - 10, 36):
+                r = rng.randrange(17, 23)
+                draw.ellipse([x - r, y - r, x + r, y + r], fill=rng.choice([(34, 100, 40, 255), (46, 120, 48, 255)]),
+                             outline=OUTLINE, width=2)
 
     def far_from_everything(x, y, margin):
         if any(distance_to_segment((x, y), a, b) < PATH_WIDTH / 2 + margin for a, b in zip(PATH_POINTS, PATH_POINTS[1:])):
             return False
-        return all(math.hypot(x - c[0], y - c[1]) > r + margin for c, r in LAKES)
+        if any(l - margin < x < r + margin and t - margin < y < b + margin for l, t, r, b in FORESTS):
+            return False
+        return all(math.hypot((x - c[0]) / (rx + margin), (y - c[1]) / (ry + margin)) > 1 for c, rx, ry in LAKES)
 
     placed = 0
     while placed < 14:   # bushes and rocks (decoration only, D16)

@@ -22,6 +22,7 @@ constexpr std::uint64_t Projectile = 1u << 1;
 constexpr std::uint64_t Tower = 1u << 2;
 constexpr std::uint64_t Path = 1u << 3;
 constexpr std::uint64_t Water = 1u << 4;
+constexpr std::uint64_t Forest = 1u << 5;
 } // namespace PhysicsCategory
 
 // Pixels per Box2D "meter". The game works in pixels, so Box2D's internal tolerances are scaled

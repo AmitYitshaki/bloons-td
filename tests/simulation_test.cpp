@@ -89,10 +89,10 @@ void testPathGeometry()
     std::printf("path geometry\n");
     const Vec2 start = pathPosition(makePathFollower(0.0f, 0.0f));
     CHECK(near(start.x, PATH_POINTS[0].x) && near(start.y, PATH_POINTS[0].y));
-    const Vec2 corner = pathPosition(makePathFollower(300.0f, 0.0f));   // first segment is 300 long
-    CHECK(near(corner.x, 260.0f) && near(corner.y, 300.0f));
-    const Vec2 down = pathPosition(makePathFollower(350.0f, 0.0f));
-    CHECK(near(down.x, 260.0f) && near(down.y, 350.0f));
+    const Vec2 corner = pathPosition(makePathFollower(340.0f, 0.0f));   // first segment is 340 long
+    CHECK(near(corner.x, 300.0f) && near(corner.y, 180.0f));
+    const Vec2 down = pathPosition(makePathFollower(390.0f, 0.0f));
+    CHECK(near(down.x, 300.0f) && near(down.y, 230.0f));
     const Vec2 end = pathPosition(makePathFollower(pathTotalLength(), 0.0f));
     CHECK(near(end.x, PATH_POINTS[PATH_POINT_COUNT - 1].x) && near(end.y, PATH_POINTS[PATH_POINT_COUNT - 1].y));
 
@@ -107,18 +107,23 @@ void testPlacementRules()
     std::printf("placement rules\n");
     newGame();
     const b2WorldId physics = world();
-    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {100.0f, 100.0f}));
-    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {100.0f, 100.0f}));       // land
-    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {260.0f, 500.0f}));       // on path
-    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {410.0f, 560.0f}));       // in lake
-    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {410.0f, 560.0f}));        // in lake
-    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::CannonBoatFast, {1300.0f, 880.0f}));   // in lake
-    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {20.0f, 500.0f}));        // off screen
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {620.0f, 120.0f}));        // north field
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::BombCannon, {410.0f, 420.0f}));        // the pocket
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {620.0f, 120.0f}));       // land
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {300.0f, 350.0f}));       // on path
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {880.0f, 490.0f}));       // in lake
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {880.0f, 490.0f}));        // central lake
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {150.0f, 350.0f}));        // entrance pond
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::CannonBoatFast, {1130.0f, 700.0f}));   // long lake
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {850.0f, 150.0f}));       // forest
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {250.0f, 700.0f}));       // forest
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {660.0f, 120.0f}));       // touches forest
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {20.0f, 700.0f}));        // off screen
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {1430.0f, 600.0f}));      // under panel
 
-    createTower(physics, TowerKind::DartMonkey, {100.0f, 100.0f});
-    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {100.0f, 150.0f}));       // overlaps
-    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {100.0f, 190.0f}));        // 90 px apart
+    createTower(physics, TowerKind::DartMonkey, {620.0f, 120.0f});
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {620.0f, 170.0f}));       // overlaps
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {620.0f, 210.0f}));        // 90 px apart
 }
 
 void testPopSplitsIntoChildren()
@@ -155,7 +160,7 @@ void testDartPopsBloon()
 {
     std::printf("a dart monkey pops a red bloon (Box2D sensor vs kinematic bloon)\n");
     newGame();
-    createTower(world(), TowerKind::DartMonkey, {160.0f, 400.0f});   // below the first segment
+    createTower(world(), TowerKind::DartMonkey, {150.0f, 90.0f});   // above the first segment
     createBloon(world(), LayerKind::Red, 0.0f);
     const int moneyBefore = component<Wallet>(player()).money;
     int steps = 0;
@@ -176,7 +181,7 @@ void testBombSplash()
     for (int index = 0; index < 5; ++index) {
         createBloon(world(), LayerKind::Red, 40.0f + 12.0f * static_cast<float>(index));
     }
-    createTower(world(), TowerKind::BombCannon, {80.0f, 390.0f});
+    createTower(world(), TowerKind::BombCannon, {80.0f, 90.0f});
     step(1);   // targeting + first shot
     int steps = 1;
     while (countEntities(maskOf<Projectile>()) > 0 && steps < 120) {
@@ -233,8 +238,8 @@ void testRoundOneEconomy()
 {
     std::printf("round 1 pays $1 per pop plus the bonus\n");
     newGame();
-    createTower(world(), TowerKind::DartMonkeyFast, {160.0f, 400.0f});
-    createTower(world(), TowerKind::DartMonkeyFast, {400.0f, 240.0f});
+    createTower(world(), TowerKind::DartMonkeyFast, {150.0f, 90.0f});
+    createTower(world(), TowerKind::DartMonkeyFast, {410.0f, 420.0f});
     const int moneyBefore = component<Wallet>(player()).money;
     startRound();
     int steps = 0;
@@ -293,9 +298,9 @@ void testRoundTenCrowd()
     newGame();
     component<RoundState>(level()).round = ROUND_COUNT - 1;
     // A few bomb towers late on the path: they split whites and blacks into crowds of children.
-    createTower(world(), TowerKind::BombCannonFast, {1100.0f, 600.0f});
-    createTower(world(), TowerKind::BombCannonFast, {1260.0f, 560.0f});
-    createTower(world(), TowerKind::CannonBoatFast, {1300.0f, 880.0f});
+    createTower(world(), TowerKind::BombCannonFast, {1350.0f, 600.0f});
+    createTower(world(), TowerKind::BombCannonFast, {1150.0f, 1030.0f});
+    createTower(world(), TowerKind::CannonBoatFast, {1130.0f, 800.0f});
     int peak = 0;
     double averageMicroseconds = 0.0;
     playUntilGameOver(60 * 60 * 10, &peak, &averageMicroseconds);
@@ -330,7 +335,7 @@ void testRestartResetsEverything()
 {
     std::printf("restart creates exactly one fresh game\n");
     newGame();
-    createTower(world(), TowerKind::DartMonkey, {100.0f, 100.0f});
+    createTower(world(), TowerKind::DartMonkey, {620.0f, 120.0f});
     createBloon(world(), LayerKind::White, 100.0f);
     component<Wallet>(player()).money = 5;
     newGame();
@@ -341,7 +346,7 @@ void testRestartResetsEverything()
     CHECK(component<Wallet>(player()).money == START_MONEY);
     CHECK(component<Lives>(player()).lives == START_LIVES);
     CHECK(component<RoundState>(level()).round == 0);
-    CHECK(PlacementSystem::isSpotValid(world(), TowerKind::DartMonkey, {100.0f, 100.0f}));   // old tower gone
+    CHECK(PlacementSystem::isSpotValid(world(), TowerKind::DartMonkey, {620.0f, 120.0f}));   // old tower gone
 }
 
 } // namespace

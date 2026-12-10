@@ -92,20 +92,20 @@ int main(int argc, char* argv[])
     // Buy a dart monkey and hover over a valid spot, then over the path.
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[0]);
     frame();
-    pushMouseMove(game, 160.0f, 420.0f);
+    pushMouseMove(game, 410.0f, 420.0f);   // the pocket
     frame();
     shot("02_preview_valid");
-    pushMouseMove(game, 260.0f, 560.0f);
+    pushMouseMove(game, 300.0f, 350.0f);   // on the path
     frame();
     shot("03_preview_invalid");
-    pushClick(game, 160.0f, 420.0f);
+    pushClick(game, 410.0f, 420.0f);
     frame();
     expect(countEntities(maskOf<Tower>()) == 1, "dart monkey placed by clicking");
 
     // A bomb cannon next to the path. That leaves $100, so the monkey boat ($200) is refused.
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[1]);
     frame();
-    pushClick(game, 400.0f, 240.0f);
+    pushClick(game, 150.0f, 90.0f);
     frame();
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[2]);
     frame();
@@ -135,15 +135,15 @@ int main(int argc, char* argv[])
     component<Wallet>(player).money = 5000;
     pushClick(game, SHOP_COLUMN_X[1], SHOP_ROW_Y[1]);
     frame();
-    pushClick(game, 720.0f, 500.0f);
+    pushClick(game, 410.0f, 700.0f);   // beside the bay forest
     frame();
     pushClick(game, SHOP_COLUMN_X[1], SHOP_ROW_Y[3]);
     frame();
-    pushClick(game, 1030.0f, 470.0f);
+    pushClick(game, 880.0f, 490.0f);   // central lake
     frame();
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[2]);
     frame();
-    pushClick(game, 410.0f, 560.0f);
+    pushClick(game, 150.0f, 350.0f);   // entrance pond
     frame();
     expect(countEntities(maskOf<Tower>()) == 5, "fast cannon, cannon boat and monkey boat placed");
     pushClick(game, START_BUTTON_POSITION.x, START_BUTTON_POSITION.y);
