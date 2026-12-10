@@ -304,6 +304,28 @@ void testRoundTenCrowd()
                 averageMicroseconds, component<Lives>(player()).lives);
 }
 
+void testSparseDeletionKeepsOtherEntitiesIntact()
+{
+    std::printf("destroying an entity keeps the Sparse components of the others intact\n");
+    newGame();
+    const bagel::Entity first = createTower(world(), TowerKind::DartMonkey, {100.0f, 100.0f});
+    const bagel::Entity middle = createTower(world(), TowerKind::BombCannon, {100.0f, 200.0f});
+    const bagel::Entity last = createTower(world(), TowerKind::DartMonkeyFast, {100.0f, 900.0f});
+    component<Cooldown>(first).remainingSeconds = 1.0f;
+    component<Cooldown>(last).remainingSeconds = 3.0f;
+    addTag<DestroyRequest>(middle);
+    CleanupSystem::update();   // SparseStore::del moves the last entry into the freed slot
+    CHECK(component<Tower>(first).kind == TowerKind::DartMonkey);
+    CHECK(component<Tower>(last).kind == TowerKind::DartMonkeyFast);
+    CHECK(near(component<Cooldown>(first).remainingSeconds, 1.0f));
+    CHECK(near(component<Cooldown>(last).remainingSeconds, 3.0f));
+    const bagel::Entity reused = createTower(world(), TowerKind::CannonBoat, {1300.0f, 880.0f});
+    CHECK(reused.id == middle.id);   // the engine reuses the freed id
+    CHECK(component<Tower>(reused).kind == TowerKind::CannonBoat);
+    CHECK(component<Tower>(first).kind == TowerKind::DartMonkey);
+    CHECK(component<Tower>(last).kind == TowerKind::DartMonkeyFast);
+}
+
 void testRestartResetsEverything()
 {
     std::printf("restart creates exactly one fresh game\n");
@@ -339,6 +361,7 @@ int main()
     testUndefendedGameIsLost();
     testFullGameStress();
     testRoundTenCrowd();
+    testSparseDeletionKeepsOtherEntitiesIntact();
     testRestartResetsEverything();
 
     std::printf(failures == 0 ? "ALL TESTS PASSED\n" : "%d CHECK(S) FAILED\n", failures);
