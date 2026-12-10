@@ -1,0 +1,248 @@
+"""Generates the placeholder assets in assets/ (docs/assets-guide.md lists the final ones).
+
+The placeholders let the game run before the AI-generated art exists. They reuse the sprites of the
+assignment-2 mock-up (bloons-sdl-poc/res) where one exists, resized to the sizes of the asset guide,
+and draw the rest (map, panel, buttons, digits, boats, fast-tower variants, banners) with Pillow.
+
+The map is drawn from the same path and lake coordinates as src/data/map.h; keep the two in sync.
+
+Usage:
+    python tools/make_placeholder_assets.py <mock-up res folder> <output assets folder> <TTF font>
+Requires Pillow (pip install pillow).
+"""
+
+import math
+import random
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+# --- Copied from src/data/map.h -------------------------------------------------------------------
+PLAY_AREA = (1440, 1080)
+PATH_POINTS = [(-40, 300), (260, 300), (260, 820), (560, 820), (560, 180),
+               (880, 180), (880, 760), (1180, 760), (1180, 420), (1500, 420)]
+PATH_WIDTH = 90
+LAKES = [((410, 560), 90), ((1030, 470), 90), ((1300, 880), 110)]   # regular octagons: center, radius
+# ---------------------------------------------------------------------------------------------------
+
+OUTLINE = (40, 30, 20, 255)
+
+
+def octagon(center, radius):
+    return [(center[0] + radius * math.cos(i * math.pi / 4), center[1] + radius * math.sin(i * math.pi / 4))
+            for i in range(8)]
+
+
+def resized(image, size):
+    return image.resize(size, Image.LANCZOS)
+
+
+def distance_to_segment(point, a, b):
+    ax, ay = a
+    bx, by = b
+    px, py = point
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def make_map(out):
+    width, height = PLAY_AREA
+    image = Image.new("RGBA", (width, height), (104, 170, 64, 255))
+    draw = ImageDraw.Draw(image)
+    rng = random.Random(7)
+    for _ in range(2500):   # grass texture
+        x, y = rng.randrange(width), rng.randrange(height)
+        shade = rng.choice([(92, 156, 56, 255), (118, 184, 72, 255)])
+        draw.ellipse([x - 3, y - 3, x + 3, y + 3], fill=shade)
+
+    for border, color in ((8, (90, 62, 36, 255)), (0, (205, 166, 112, 255))):
+        w = PATH_WIDTH + border
+        for a, b in zip(PATH_POINTS, PATH_POINTS[1:]):
+            draw.line([a, b], fill=color, width=w)
+        for point in PATH_POINTS:
+            draw.ellipse([point[0] - w / 2, point[1] - w / 2, point[0] + w / 2, point[1] + w / 2], fill=color)
+
+    for center, radius in LAKES:
+        draw.polygon(octagon(center, radius + 6), fill=(70, 120, 60, 255))
+        draw.polygon(octagon(center, radius), fill=(52, 128, 200, 255))
+        draw.polygon(octagon(center, radius * 0.7), fill=(70, 150, 220, 255))
+
+    def far_from_everything(x, y, margin):
+        if any(distance_to_segment((x, y), a, b) < PATH_WIDTH / 2 + margin for a, b in zip(PATH_POINTS, PATH_POINTS[1:])):
+            return False
+        return all(math.hypot(x - c[0], y - c[1]) > r + margin for c, r in LAKES)
+
+    placed = 0
+    while placed < 14:   # bushes and rocks (decoration only, D16)
+        x, y = rng.randrange(40, width - 40), rng.randrange(40, height - 40)
+        if not far_from_everything(x, y, 30):
+            continue
+        if rng.random() < 0.6:
+            for dx, dy, r in ((0, 0, 22), (-16, 8, 16), (16, 8, 16)):
+                draw.ellipse([x + dx - r, y + dy - r, x + dx + r, y + dy + r], fill=(46, 120, 40, 255), outline=OUTLINE, width=2)
+        else:
+            draw.ellipse([x - 18, y - 12, x + 18, y + 12], fill=(150, 150, 150, 255), outline=OUTLINE, width=2)
+        placed += 1
+    image.save(out / "maps" / "map_meadow.png")
+
+
+def rounded_panel(size, fill, border, radius=18, border_width=6):
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=radius, fill=border)
+    draw.rounded_rectangle([border_width, border_width, size[0] - 1 - border_width, size[1] - 1 - border_width],
+                           radius=max(1, radius - border_width), fill=fill)
+    return image
+
+
+def make_ui(out, poc, font_path):
+    ui = out / "ui"
+    panel = Image.new("RGBA", (480, 1080), (120, 82, 48, 255))
+    draw = ImageDraw.Draw(panel)
+    for y in range(0, 1080, 24):   # wood planks
+        draw.line([(0, y), (480, y)], fill=(104, 70, 40, 255), width=2)
+    draw.rectangle([0, 0, 7, 1079], fill=(70, 46, 26, 255))
+    panel.save(ui / "ui_panel.png")
+
+    rounded_panel((200, 150), (226, 196, 140, 255), (90, 60, 34, 255)).save(ui / "ui_shop_button.png")
+
+    def wide_sheet(colors, icon):
+        sheet = Image.new("RGBA", (600, 96), (0, 0, 0, 0))
+        for frame, (fill, border) in enumerate(colors):
+            button = rounded_panel((300, 96), fill, border, radius=24)
+            icon(ImageDraw.Draw(button))
+            sheet.paste(button, (frame * 300, 0), button)
+        return sheet
+
+    def play_icon(draw):
+        draw.polygon([(130, 24), (130, 72), (176, 48)], fill=(255, 255, 255, 255), outline=OUTLINE)
+
+    def restart_icon(draw):
+        draw.arc([126, 22, 174, 70], start=40, end=320, fill=(255, 255, 255, 255), width=8)
+        draw.polygon([(170, 22), (182, 44), (158, 42)], fill=(255, 255, 255, 255))
+
+    wide_sheet([((76, 175, 80, 255), (27, 94, 32, 255)), ((56, 120, 60, 255), (27, 70, 32, 255))],
+               play_icon).save(ui / "ui_start_sheet.png")
+    wide_sheet([((245, 140, 40, 255), (150, 70, 10, 255)), ((200, 110, 30, 255), (120, 55, 10, 255))],
+               restart_icon).save(ui / "ui_restart_sheet.png")
+
+    resized(Image.open(poc / "icon_coin.png").convert("RGBA"), (48, 48)).save(ui / "ui_icon_coin.png")
+    resized(Image.open(poc / "icon_heart.png").convert("RGBA"), (48, 48)).save(ui / "ui_icon_heart.png")
+
+    flag = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(flag)
+    draw.rectangle([10, 4, 14, 44], fill=(90, 60, 34, 255))
+    draw.polygon([(14, 6), (42, 14), (14, 24)], fill=(229, 57, 53, 255), outline=OUTLINE)
+    flag.save(ui / "ui_icon_round.png")
+
+    ring = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ring)
+    draw.ellipse([4, 4, 507, 507], fill=(255, 255, 255, 60), outline=(255, 255, 255, 220), width=6)
+    ring.save(ui / "ui_range_ring.png")
+
+    font = ImageFont.truetype(font_path, 120)
+    for name, text, fill in (("ui_banner_victory.png", "VICTORY!", (255, 213, 79, 255)),
+                             ("ui_banner_defeat.png", "DEFEAT", (239, 83, 80, 255))):
+        banner = rounded_panel((900, 300), (60, 40, 24, 235), (20, 12, 6, 255), radius=40, border_width=10)
+        draw = ImageDraw.Draw(banner)
+        draw.text((450, 150), text, font=font, fill=fill, anchor="mm", stroke_width=6, stroke_fill=(20, 12, 6, 255))
+        banner.save(ui / name)
+
+
+def make_digits(out, font_path):
+    characters = "0123456789/$"
+    sheet = Image.new("RGBA", (48 * len(characters), 64), (0, 0, 0, 0))
+    font = ImageFont.truetype(font_path, 52)
+    draw = ImageDraw.Draw(sheet)
+    for index, character in enumerate(characters):
+        draw.text((index * 48 + 24, 32), character, font=font, fill=(255, 255, 255, 255), anchor="mm",
+                  stroke_width=4, stroke_fill=(30, 20, 10, 255))
+    sheet.save(out / "fonts" / "font_digits_sheet.png")
+
+
+def frames_of(sheet, count):
+    width = sheet.width // count
+    return [sheet.crop((i * width, 0, (i + 1) * width, sheet.height)) for i in range(count)]
+
+
+def join_frames(frames):
+    sheet = Image.new("RGBA", (sum(f.width for f in frames), frames[0].height), (0, 0, 0, 0))
+    for index, frame in enumerate(frames):
+        sheet.paste(frame, (index * frame.width, 0), frame)
+    return sheet
+
+
+def golden(frame):
+    """Fast-tower variant: warmer colors, a gold ring and a star badge."""
+    pixels = frame.copy()
+    tint = Image.new("RGBA", frame.size, (255, 200, 40, 255))
+    pixels = Image.composite(Image.blend(pixels, tint, 0.25), pixels, pixels.split()[3])
+    result = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(result)
+    draw.ellipse([6, 6, frame.width - 7, frame.height - 7], outline=(255, 200, 40, 255), width=4)
+    result.alpha_composite(pixels)
+    draw = ImageDraw.Draw(result)
+    cx, cy, r = frame.width - 18, 18, 12
+    star = [(cx + (r if i % 2 == 0 else r / 2.3) * math.cos(-math.pi / 2 + i * math.pi / 5),
+             cy + (r if i % 2 == 0 else r / 2.3) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+    draw.polygon(star, fill=(255, 215, 0, 255), outline=OUTLINE)
+    return result
+
+
+def boat(frame):
+    """Boat variant: a wooden boat (bow up) with the land tower's frame on it."""
+    size = frame.width
+    result = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(result)
+    hull = [(size / 2, 4), (size - 22, 34), (size - 20, size - 14), (20, size - 14), (22, 34)]
+    draw.polygon(hull, fill=(150, 98, 52, 255), outline=OUTLINE, width=3)
+    inner = [(size / 2, 16), (size - 30, 40), (size - 28, size - 22), (28, size - 22), (30, 40)]
+    draw.polygon(inner, fill=(186, 130, 76, 255))
+    rider = resized(frame, (int(size * 0.72), int(size * 0.72)))
+    offset = (size - rider.width) // 2
+    result.alpha_composite(rider, (offset, offset + 4))
+    return result
+
+
+def make_sprites(out, poc):
+    sprites = out / "sprites"
+    resized(Image.open(poc / "bloon.png").convert("RGBA"), (72, 72)).save(sprites / "bloon_base.png")
+    resized(Image.open(poc / "dart.png").convert("RGBA"), (24, 72)).save(sprites / "projectile_dart.png")
+    resized(Image.open(poc / "bomb.png").convert("RGBA"), (48, 48)).save(sprites / "projectile_bomb.png")
+    resized(Image.open(poc / "pop_sheet.png").convert("RGBA"), (864, 144)).save(sprites / "fx_pop_sheet.png")
+    resized(Image.open(poc / "explosion_sheet.png").convert("RGBA"), (1344, 224)).save(sprites / "fx_explosion_sheet.png")
+
+    monkey = frames_of(resized(Image.open(poc / "monkey_sheet.png").convert("RGBA"), (448, 112)), 4)
+    cannon = frames_of(resized(Image.open(poc / "cannon_sheet.png").convert("RGBA"), (448, 112)), 4)
+    variants = {
+        "tower_dart_monkey_sheet.png": monkey,
+        "tower_dart_monkey_fast_sheet.png": [golden(f) for f in monkey],
+        "tower_bomb_cannon_sheet.png": cannon,
+        "tower_bomb_cannon_fast_sheet.png": [golden(f) for f in cannon],
+        "tower_monkey_boat_sheet.png": [boat(f) for f in monkey],
+        "tower_monkey_boat_fast_sheet.png": [golden(boat(f)) for f in monkey],
+        "tower_cannon_boat_sheet.png": [boat(f) for f in cannon],
+        "tower_cannon_boat_fast_sheet.png": [golden(boat(f)) for f in cannon],
+    }
+    for name, frames in variants.items():
+        join_frames(frames).save(sprites / name)
+
+
+def main():
+    if len(sys.argv) != 4:
+        print(__doc__)
+        sys.exit(1)
+    poc, out, font_path = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+    for folder in ("maps", "ui", "fonts", "sprites"):
+        (out / folder).mkdir(parents=True, exist_ok=True)
+    make_map(out)
+    make_ui(out, poc, font_path)
+    make_digits(out, font_path)
+    make_sprites(out, poc)
+    print("placeholder assets written to", out)
+
+
+if __name__ == "__main__":
+    main()
