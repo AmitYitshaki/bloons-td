@@ -1,0 +1,213 @@
+"""Prepares AI-generated images for the game and checks the assets folder.
+
+Image generators rarely return the exact pixel size the game needs, and they are unreliable at
+drawing several animation frames in one sheet. This tool takes their output and makes it fit the
+texture table of the game, so a new image is a drop-in replacement for the placeholder.
+
+The required file names, sizes and frame counts are read from src/data/sprites.h (the TEXTURES
+table), so the code stays the single source of truth.
+
+Commands (run from the repository root; requires Pillow: pip install pillow):
+
+  python tools/asset_tool.py specs
+      Lists every texture the game loads, with its frame size and frame count.
+
+  python tools/asset_tool.py fit <image> <target> [--mode contain|cover|stretch] [--key FF00FF]
+      Resizes one image to the target's full size and writes it to assets/<target>.
+      <target> is the path from the table, e.g. sprites/bloon_base.png.
+      contain (default): keep proportions, pad with transparency.
+      cover: keep proportions, crop the overflow (backgrounds, panels).
+      stretch: ignore proportions.
+      --key removes a solid background color (for generators that cannot do transparency).
+
+  python tools/asset_tool.py sheet <target> <frame0> <frame1> ... [--mode ...] [--key ...]
+      Builds a sprite sheet from separately generated frames, in order.
+
+  python tools/asset_tool.py split <image> <frame-count> <output-prefix>
+      Cuts a generated sheet into frames (to fix one frame and rebuild with `sheet`).
+
+  python tools/asset_tool.py digits <font.ttf> [--fill FFFFFF] [--stroke 1E140A]
+      Draws the digits sheet (0-9 / $) from a font file, e.g. a free cartoon font.
+
+  python tools/asset_tool.py check
+      Verifies every texture: file exists, exact size, transparency where required, and that no
+      frame of a sheet is empty.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+SPRITES_HEADER = ROOT / "src" / "data" / "sprites.h"
+ASSETS = ROOT / "assets"
+OPAQUE = {"maps/map_meadow.png", "ui/ui_panel.png"}   # full backgrounds, no transparency needed
+DIGIT_CHARACTERS = "0123456789/$"
+
+
+def load_specs():
+    pattern = re.compile(r'\{"([^"]+)",\s*(\d+),\s*(\d+),\s*(\d+)\}')
+    specs = {}
+    for file, frames, width, height in pattern.findall(SPRITES_HEADER.read_text(encoding="utf-8")):
+        specs[file] = (int(frames), int(width), int(height))
+    if not specs:
+        sys.exit(f"no textures found in {SPRITES_HEADER}")
+    return specs
+
+
+def spec_for(target):
+    specs = load_specs()
+    if target not in specs:
+        sys.exit(f"unknown target '{target}'. Run `specs` for the list.")
+    return specs[target]
+
+
+def remove_key_color(image, key_hex, tolerance=60):
+    key = tuple(int(key_hex[i:i + 2], 16) for i in (0, 2, 4))
+    image = image.convert("RGBA")
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            r, g, b, a = pixels[x, y]
+            if abs(r - key[0]) + abs(g - key[1]) + abs(b - key[2]) <= tolerance:
+                pixels[x, y] = (0, 0, 0, 0)
+    return image
+
+
+def fit_image(image, size, mode):
+    image = image.convert("RGBA")
+    width, height = size
+    if mode == "stretch":
+        return image.resize(size, Image.LANCZOS)
+    scale = (min if mode == "contain" else max)(width / image.width, height / image.height)
+    scaled = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.LANCZOS)
+    if mode == "cover":
+        left = (scaled.width - width) // 2
+        top = (scaled.height - height) // 2
+        return scaled.crop((left, top, left + width, top + height))
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+    canvas.alpha_composite(scaled, ((width - scaled.width) // 2, (height - scaled.height) // 2))
+    return canvas
+
+
+def save(image, target):
+    path = ASSETS / target
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+    print(f"wrote {path.relative_to(ROOT)} {image.size[0]}x{image.size[1]}")
+
+
+def command_specs(_):
+    print(f"{'file':45} {'frames':>6} {'frame size':>11} {'sheet size':>11}")
+    for file, (frames, width, height) in load_specs().items():
+        print(f"{file:45} {frames:>6} {f'{width}x{height}':>11} {f'{width * frames}x{height}':>11}")
+
+
+def command_fit(args):
+    frames, width, height = spec_for(args.target)
+    image = Image.open(args.image)
+    if args.key:
+        image = remove_key_color(image, args.key)
+    save(fit_image(image, (width * frames, height), args.mode), args.target)
+
+
+def command_sheet(args):
+    frames, width, height = spec_for(args.target)
+    if len(args.frames) != frames:
+        sys.exit(f"{args.target} needs {frames} frames, got {len(args.frames)}")
+    sheet = Image.new("RGBA", (width * frames, height), (0, 0, 0, 0))
+    for index, frame_path in enumerate(args.frames):
+        frame = Image.open(frame_path)
+        if args.key:
+            frame = remove_key_color(frame, args.key)
+        sheet.alpha_composite(fit_image(frame, (width, height), args.mode), (index * width, 0))
+    save(sheet, args.target)
+
+
+def command_split(args):
+    image = Image.open(args.image).convert("RGBA")
+    width = image.width // args.count
+    for index in range(args.count):
+        path = Path(f"{args.prefix}{index}.png")
+        image.crop((index * width, 0, (index + 1) * width, image.height)).save(path)
+        print(f"wrote {path}")
+
+
+def command_digits(args):
+    target = "fonts/font_digits_sheet.png"
+    frames, width, height = spec_for(target)
+    fill = tuple(int(args.fill[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+    stroke = tuple(int(args.stroke[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+    font = ImageFont.truetype(args.font, int(height * 0.82))
+    sheet = Image.new("RGBA", (width * frames, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(sheet)
+    for index, character in enumerate(DIGIT_CHARACTERS[:frames]):
+        draw.text((index * width + width / 2, height / 2), character, font=font, fill=fill, anchor="mm",
+                  stroke_width=max(2, height // 16), stroke_fill=stroke)
+    save(sheet, target)
+
+
+def command_check(_):
+    problems = 0
+    for file, (frames, width, height) in load_specs().items():
+        path = ASSETS / file
+        if not path.exists():
+            print(f"MISSING  {file}")
+            problems += 1
+            continue
+        image = Image.open(path)
+        expected = (width * frames, height)
+        issues = []
+        if image.size != expected:
+            issues.append(f"size {image.size[0]}x{image.size[1]}, expected {expected[0]}x{expected[1]}")
+        if file not in OPAQUE:
+            if image.mode != "RGBA":
+                issues.append(f"mode {image.mode}, expected RGBA (transparency)")
+            else:
+                alpha = image.getchannel("A")
+                if alpha.getextrema()[0] == 255:
+                    issues.append("no transparent pixels (background not removed?)")
+                for index in range(frames):
+                    frame_alpha = alpha.crop((index * width, 0, (index + 1) * width, height))
+                    if frame_alpha.getextrema()[1] == 0:
+                        issues.append(f"frame {index} is empty")
+        print(f"{'OK      ' if not issues else 'PROBLEM '} {file}" + ("" if not issues else ": " + "; ".join(issues)))
+        problems += bool(issues)
+    print(f"\n{problems} problem(s)")
+    return 1 if problems else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("specs")
+    fit = sub.add_parser("fit")
+    fit.add_argument("image")
+    fit.add_argument("target")
+    fit.add_argument("--mode", choices=["contain", "cover", "stretch"], default="contain")
+    fit.add_argument("--key")
+    sheet = sub.add_parser("sheet")
+    sheet.add_argument("target")
+    sheet.add_argument("frames", nargs="+")
+    sheet.add_argument("--mode", choices=["contain", "cover", "stretch"], default="contain")
+    sheet.add_argument("--key")
+    split = sub.add_parser("split")
+    split.add_argument("image")
+    split.add_argument("count", type=int)
+    split.add_argument("prefix")
+    digits = sub.add_parser("digits")
+    digits.add_argument("font")
+    digits.add_argument("--fill", default="FFFFFF")
+    digits.add_argument("--stroke", default="1E140A")
+    sub.add_parser("check")
+    args = parser.parse_args()
+    handlers = {"specs": command_specs, "fit": command_fit, "sheet": command_sheet, "split": command_split,
+                "digits": command_digits, "check": command_check}
+    sys.exit(handlers[args.command](args) or 0)
+
+
+if __name__ == "__main__":
+    main()
