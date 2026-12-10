@@ -1,0 +1,346 @@
+// Headless tests of the game rules and the Box2D integration: no window, no textures.
+// Every test starts from a fresh game created through the real RestartSystem path.
+// Run: build with -DBLOONS_BUILD_TESTS=ON (preset "tests"), then `ctest` or ./simulation_test.
+
+#include "core/ecs.h"
+#include "core/game.h"
+#include "core/path.h"
+#include "core/physics.h"
+#include "data/map.h"
+#include "data/rounds.h"
+#include "entities/bloon.h"
+#include "entities/game_setup.h"
+#include "entities/tower.h"
+#include "systems/input/placement_system.h"
+#include "systems/input/restart_system.h"
+#include "systems/input/round_start_system.h"
+#include "systems/simulation/cleanup_system.h"
+#include "systems/simulation/leak_system.h"
+#include "systems/simulation/path_movement_system.h"
+#include "systems/simulation/pop_system.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+
+using namespace bloons;
+
+namespace {
+
+int failures = 0;
+
+#define CHECK(condition)                                                                       \
+    do {                                                                                       \
+        if (!(condition)) {                                                                    \
+            std::printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition);                \
+            ++failures;                                                                        \
+        }                                                                                      \
+    } while (false)
+
+bagel::Entity level() { return *findFirstEntity(maskOf<RoundState, Spawner, PhysicsWorld>()); }
+bagel::Entity player() { return *findFirstEntity(maskOf<Wallet, Lives, BuildMode>()); }
+b2WorldId world() { return component<PhysicsWorld>(level()).id; }
+
+int countEntities(bagel::Mask mask)
+{
+    int count = 0;
+    forEachEntity(mask, [&count](bagel::Entity) { ++count; });
+    return count;
+}
+
+int countBloons() { return countEntities(maskOf<Bloon>()); }
+
+int countLiveEntities()
+{
+    int count = 0;
+    const int issued = issuedEntityCount();
+    for (int id = 0; id < issued; ++id) {
+        if (bagel::World::mask(bagel::Entity{static_cast<bagel::EntityId>(id)}).ctz() != -1) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+void newGame()
+{
+    addTag<RestartRequest>(level());
+    RestartSystem::update();
+    CleanupSystem::update();
+}
+
+void step(int count = 1)
+{
+    for (int index = 0; index < count; ++index) {
+        runSimulationStep(SIMULATION_STEP_SECONDS);
+    }
+}
+
+void startRound()
+{
+    addTag<StartRoundRequest>(level());
+    RoundStartSystem::update();
+}
+
+bool near(float a, float b) { return std::fabs(a - b) < 0.01f; }
+
+void testPathGeometry()
+{
+    std::printf("path geometry\n");
+    const Vec2 start = pathPosition(makePathFollower(0.0f, 0.0f));
+    CHECK(near(start.x, PATH_POINTS[0].x) && near(start.y, PATH_POINTS[0].y));
+    const Vec2 corner = pathPosition(makePathFollower(300.0f, 0.0f));   // first segment is 300 long
+    CHECK(near(corner.x, 260.0f) && near(corner.y, 300.0f));
+    const Vec2 down = pathPosition(makePathFollower(350.0f, 0.0f));
+    CHECK(near(down.x, 260.0f) && near(down.y, 350.0f));
+    const Vec2 end = pathPosition(makePathFollower(pathTotalLength(), 0.0f));
+    CHECK(near(end.x, PATH_POINTS[PATH_POINT_COUNT - 1].x) && near(end.y, PATH_POINTS[PATH_POINT_COUNT - 1].y));
+
+    PathFollower follower = makePathFollower(pathTotalLength() - 1.0f, 0.0f);
+    CHECK(updatePathSegment(follower));
+    follower.distance += 2.0f;
+    CHECK(!updatePathSegment(follower));
+}
+
+void testPlacementRules()
+{
+    std::printf("placement rules\n");
+    newGame();
+    const b2WorldId physics = world();
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {100.0f, 100.0f}));
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {100.0f, 100.0f}));       // land
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {260.0f, 500.0f}));       // on path
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {410.0f, 560.0f}));       // in lake
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::MonkeyBoat, {410.0f, 560.0f}));        // in lake
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::CannonBoatFast, {1300.0f, 880.0f}));   // in lake
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {20.0f, 500.0f}));        // off screen
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {1430.0f, 600.0f}));      // under panel
+
+    createTower(physics, TowerKind::DartMonkey, {100.0f, 100.0f});
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {100.0f, 150.0f}));       // overlaps
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {100.0f, 190.0f}));        // 90 px apart
+}
+
+void testPopSplitsIntoChildren()
+{
+    std::printf("pop splits a black bloon into 4 yellows\n");
+    newGame();
+    const int moneyBefore = component<Wallet>(player()).money;
+    const bagel::Entity black = createBloon(world(), LayerKind::Black, 500.0f);
+    addTag<Popped>(black);
+    PopSystem::update();
+    CleanupSystem::update();
+    CHECK(countBloons() == 4);
+    forEachEntity(maskOf<Bloon, PathFollower>(), [](bagel::Entity bloon) {
+        CHECK(component<Bloon>(bloon).layer == LayerKind::Yellow);
+        CHECK(std::fabs(component<PathFollower>(bloon).distance - 500.0f) <= 2.0f * CHILD_SPACING_PIXELS);
+    });
+    CHECK(component<Wallet>(player()).money == moneyBefore + POP_REWARD);
+    CHECK(countEntities(maskOf<Animation>()) == 1);   // the pop effect
+}
+
+void testLeakCostsLives()
+{
+    std::printf("a leaking yellow costs 5 lives\n");
+    newGame();
+    createBloon(world(), LayerKind::Yellow, pathTotalLength());
+    PathMovementSystem::update(SIMULATION_STEP_SECONDS);
+    LeakSystem::update();
+    CleanupSystem::update();
+    CHECK(component<Lives>(player()).lives == START_LIVES - leakCost(LayerKind::Yellow));
+    CHECK(countBloons() == 0);
+}
+
+void testDartPopsBloon()
+{
+    std::printf("a dart monkey pops a red bloon (Box2D sensor vs kinematic bloon)\n");
+    newGame();
+    createTower(world(), TowerKind::DartMonkey, {160.0f, 400.0f});   // below the first segment
+    createBloon(world(), LayerKind::Red, 0.0f);
+    const int moneyBefore = component<Wallet>(player()).money;
+    int steps = 0;
+    while (countBloons() > 0 && steps < 300) {
+        step();
+        ++steps;
+    }
+    CHECK(countBloons() == 0);
+    CHECK(component<Wallet>(player()).money == moneyBefore + POP_REWARD);
+    CHECK(component<Lives>(player()).lives == START_LIVES);
+    std::printf("  popped after %d steps\n", steps);
+}
+
+void testBombSplash()
+{
+    std::printf("one bomb pops several bunched bloons\n");
+    newGame();
+    for (int index = 0; index < 5; ++index) {
+        createBloon(world(), LayerKind::Red, 40.0f + 12.0f * static_cast<float>(index));
+    }
+    createTower(world(), TowerKind::BombCannon, {80.0f, 390.0f});
+    step(1);   // targeting + first shot
+    int steps = 1;
+    while (countEntities(maskOf<Projectile>()) > 0 && steps < 120) {
+        step();
+        ++steps;
+    }
+    CHECK(countBloons() <= 1);   // all (or all but a straggler) popped by the first bomb
+    std::printf("  %d of 5 bloons left after the first bomb\n", countBloons());
+}
+
+// Plays rounds automatically: starts each round when Preparing, until the game ends.
+void playUntilGameOver(int maxSteps, int* peakLiveEntities, double* averageStepMicroseconds)
+{
+    int peak = 0;
+    double totalMicroseconds = 0.0;
+    int steps = 0;
+    while (steps < maxSteps) {
+        const Phase phase = component<RoundState>(level()).phase;
+        if (phase == Phase::Won || phase == Phase::Lost) {
+            break;
+        }
+        if (phase == Phase::Preparing) {
+            startRound();
+        }
+        const auto begin = std::chrono::steady_clock::now();
+        step();
+        totalMicroseconds += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count();
+        ++steps;
+        if (steps % 30 == 0) {
+            const int live = countLiveEntities();
+            peak = live > peak ? live : peak;
+        }
+    }
+    if (peakLiveEntities != nullptr) {
+        *peakLiveEntities = peak;
+    }
+    if (averageStepMicroseconds != nullptr) {
+        *averageStepMicroseconds = steps > 0 ? totalMicroseconds / steps : 0.0;
+    }
+}
+
+void testUndefendedGameIsLost()
+{
+    std::printf("without towers the game is lost in round 5\n");
+    newGame();
+    playUntilGameOver(60 * 60 * 20, nullptr, nullptr);
+    const RoundState& roundState = component<RoundState>(level());
+    CHECK(roundState.phase == Phase::Lost);
+    CHECK(roundState.round == 4);   // leaks: 15 + 30 + 40 + 70 = 155 < 200, round 5 adds 117
+    CHECK(component<Lives>(player()).lives == 0);
+}
+
+void testRoundOneEconomy()
+{
+    std::printf("round 1 pays $1 per pop plus the bonus\n");
+    newGame();
+    createTower(world(), TowerKind::DartMonkeyFast, {160.0f, 400.0f});
+    createTower(world(), TowerKind::DartMonkeyFast, {400.0f, 240.0f});
+    const int moneyBefore = component<Wallet>(player()).money;
+    startRound();
+    int steps = 0;
+    while (component<RoundState>(level()).phase == Phase::Active && steps < 60 * 120) {
+        step();
+        ++steps;
+    }
+    const int leaked = START_LIVES - component<Lives>(player()).lives;
+    const int popped = roundLayerCount(ROUNDS[0]) - leaked;
+    CHECK(component<RoundState>(level()).phase == Phase::Preparing);
+    CHECK(component<RoundState>(level()).round == 1);
+    CHECK(component<Wallet>(player()).money == moneyBefore + popped * POP_REWARD + roundBonus(1));
+    std::printf("  popped %d, leaked %d, round took %.1f s\n", popped, leaked, steps * SIMULATION_STEP_SECONDS);
+}
+
+void placeTowersEverywhere()
+{
+    // A dense defense along the whole path: every valid spot on a grid, alternating kinds.
+    int placed = 0;
+    for (float y = 60.0f; y < PLAY_AREA_HEIGHT; y += 95.0f) {
+        for (float x = 60.0f; x < PLAY_AREA_WIDTH; x += 95.0f) {
+            const TowerKind land = (placed % 2 == 0) ? TowerKind::DartMonkeyFast : TowerKind::BombCannonFast;
+            const TowerKind water = (placed % 2 == 0) ? TowerKind::MonkeyBoatFast : TowerKind::CannonBoatFast;
+            for (const TowerKind kind : {land, water}) {
+                if (PlacementSystem::isSpotValid(world(), kind, {x, y})) {
+                    createTower(world(), kind, {x, y});
+                    ++placed;
+                    break;
+                }
+            }
+        }
+    }
+    std::printf("  placed %d towers\n", placed);
+}
+
+void testFullGameStress()
+{
+    std::printf("full game with a dense defense (load test)\n");
+    newGame();
+    placeTowersEverywhere();
+    int peak = 0;
+    double averageMicroseconds = 0.0;
+    playUntilGameOver(60 * 60 * 30, &peak, &averageMicroseconds);
+    const RoundState& roundState = component<RoundState>(level());
+    CHECK(roundState.phase == Phase::Won);
+    CHECK(peak < ENTITY_CAPACITY);
+    std::printf("  result: %s at round %d, lives %d, money %d\n", roundState.phase == Phase::Won ? "WON" : "not won",
+                roundState.round, component<Lives>(player()).lives, component<Wallet>(player()).money);
+    std::printf("  peak live entities %d (capacity %d), average step %.1f us\n", peak, ENTITY_CAPACITY,
+                averageMicroseconds);
+}
+
+void testRoundTenCrowd()
+{
+    std::printf("round 10 with a thin defense (entity-count load test)\n");
+    newGame();
+    component<RoundState>(level()).round = ROUND_COUNT - 1;
+    // A few bomb towers late on the path: they split whites and blacks into crowds of children.
+    createTower(world(), TowerKind::BombCannonFast, {1100.0f, 600.0f});
+    createTower(world(), TowerKind::BombCannonFast, {1260.0f, 560.0f});
+    createTower(world(), TowerKind::CannonBoatFast, {1300.0f, 880.0f});
+    int peak = 0;
+    double averageMicroseconds = 0.0;
+    playUntilGameOver(60 * 60 * 10, &peak, &averageMicroseconds);
+    CHECK(peak < ENTITY_CAPACITY);
+    std::printf("  peak live entities %d (capacity %d), average step %.1f us, lives left %d\n", peak, ENTITY_CAPACITY,
+                averageMicroseconds, component<Lives>(player()).lives);
+}
+
+void testRestartResetsEverything()
+{
+    std::printf("restart creates exactly one fresh game\n");
+    newGame();
+    createTower(world(), TowerKind::DartMonkey, {100.0f, 100.0f});
+    createBloon(world(), LayerKind::White, 100.0f);
+    component<Wallet>(player()).money = 5;
+    newGame();
+    CHECK(countEntities(maskOf<RoundState>()) == 1);
+    CHECK(countEntities(maskOf<Wallet>()) == 1);
+    CHECK(countEntities(maskOf<Tower>()) == 0);
+    CHECK(countBloons() == 0);
+    CHECK(component<Wallet>(player()).money == START_MONEY);
+    CHECK(component<Lives>(player()).lives == START_LIVES);
+    CHECK(component<RoundState>(level()).round == 0);
+    CHECK(PlacementSystem::isSpotValid(world(), TowerKind::DartMonkey, {100.0f, 100.0f}));   // old tower gone
+}
+
+} // namespace
+
+int main()
+{
+    initializeGameWorldServices();
+    createNewGame();
+
+    testPathGeometry();
+    testPlacementRules();
+    testPopSplitsIntoChildren();
+    testLeakCostsLives();
+    testDartPopsBloon();
+    testBombSplash();
+    testRoundOneEconomy();
+    testUndefendedGameIsLost();
+    testFullGameStress();
+    testRoundTenCrowd();
+    testRestartResetsEverything();
+
+    std::printf(failures == 0 ? "ALL TESTS PASSED\n" : "%d CHECK(S) FAILED\n", failures);
+    return failures == 0 ? 0 : 1;
+}
