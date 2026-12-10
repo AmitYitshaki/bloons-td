@@ -1,0 +1,138 @@
+# מדריך Assets — גרפיקה שנוצרת בכלי AI
+
+> כל asset במשחק נוצר לפי המסמך הזה. הוא ממשיך את `ASSET_PROMPTS.md` מה־POC של מטלה 2, ומעודכן לרזולוציה 1920×1080 ולתוכן של מטלה 3.
+
+## 1. תהליך
+1. פותחים שיחה חדשה עם כלי ה־AI, ושולחים פעם אחת את **Prompt ההקשר** (§4).
+2. לכל asset: ממלאים את **תבנית ה־prompt** (§5) מהשורה שלו בטבלה (§3), ושולחים.
+3. שומרים את התוצאה המקורית ב־`assets_src/<category>/`, בשם הקובץ מהטבלה.
+4. מכינים את הגרסה הסופית: חיתוך, הקטנה לגודל המדויק, ובדיקת שקיפות. שומרים ב־`assets/<folder>/`.
+5. עוברים על ה־**checklist** (§6). asset שנכשל חוזר ל־AI עם הסעיף שנכשל בלבד.
+6. מעדכנים את עמודת הסטטוס בטבלה: חסר ← נוצר ← נבדק ← בריפו.
+
+## 2. מוסכמות טכניות
+| נושא | כלל |
+|---|---|
+| **רזולוציה** | המשחק מצויר ב־1920×1080 לוגי. קובץ ב־`assets/` נשמר **בגודל התצוגה שלו, 1:1** (D26) |
+| **פורמט** | PNG עם שקיפות אמיתית (alpha). חריגים: המפה ורקע הפאנל, שהם אטומים |
+| **sprite sheet** | **שורה אופקית אחת**, כל ה־frames באותו גודל, **בלי רווחים ובלי מסגרות**. האובייקט ממורכז באותה נקודה בכל frame, ורק החלק המונפש זז |
+| **כיוון** | כל מה שמסתובב במשחק (מגדלים, חץ) **מצויר כשהוא פונה למעלה (צפון)**. הקוד מסובב לפי זווית ש־0 שלה = למעלה |
+| **מבט** | top-down מלא, לכל מה שעל המפה |
+| **צבע מהקוד** | הבלון והאפקט pop מצוירים **בלבן ואפור בלבד**, והקוד צובע אותם (tint) |
+| **טקסט** | **אין טקסט בתמונות.** מספרים מגיעים מגיליון הספרות. חריג: באנרי הניצחון וההפסד |
+| **שמות** | `snake_case`, עם קידומת לפי קטגוריה: `bloon_`, `tower_`, `projectile_`, `fx_`, `ui_`, `map_`, `font_`. גיליון מסתיים ב־`_sheet` |
+| **עיגול טווח** | טבעת לבנה חצי־שקופה אחת, שהקוד מגדיל וצובע בירוק או באדום |
+
+## 3. רשימת ה־assets
+גדלים בפיקסלים. **frames** = מספר frames × גודל frame.
+
+### מפה ופאנל (`assets/maps`, `assets/ui`)
+| קובץ | גודל | frames | תוכן | סטטוס |
+|---|---|---|---|---|
+| `map_meadow.png` | 1440×1080 | – | יבשה, מסלול אחד ברוחב ~90px מהשפה השמאלית לשפה הימנית, 2–3 אגמים קטנים (200–320px) צמודים למסלול. קישוטים מעטים, לא על המסלול ולא במים | חסר |
+| `ui_panel.png` | 480×1080 | – | רקע עץ או קלף לפאנל הצד, עם אזור פנימי ריק | חסר |
+| `ui_shop_button.png` | 200×150 | – | מסגרת כפתור לחנות, עם אזור פנימי ריק לאייקון ולמחיר | חסר |
+| `ui_start_sheet.png` | 600×96 | 2 × 300×96 | כפתור ירוק עם משולש play. frame 0 רגיל, frame 1 לחוץ | חסר |
+| `ui_restart_sheet.png` | 600×96 | 2 × 300×96 | כפתור כתום עם חץ מעגלי. רגיל ולחוץ | חסר |
+| `ui_icon_coin.png` | 48×48 | – | מטבע זהב | חסר |
+| `ui_icon_heart.png` | 48×48 | – | לב אדום | חסר |
+| `ui_range_ring.png` | 512×512 | – | טבעת לבנה, מילוי חצי־שקוף (~25%) ושפה אטומה יותר | חסר |
+| `ui_banner_victory.png` | 900×300 | – | באנר "VICTORY" חגיגי | חסר |
+| `ui_banner_defeat.png` | 900×300 | – | באנר "DEFEAT" | חסר |
+| `font_digits_sheet.png` | 576×64 | 12 × 48×64 | `0 1 2 3 4 5 6 7 8 9 / $`, לבן עם קו מתאר כהה | חסר |
+
+### בלונים ומגדלים (`assets/sprites`)
+| קובץ | גודל | frames | תוכן | סטטוס |
+|---|---|---|---|---|
+| `bloon_base.png` | 72×72 | – | בלון עגול עם קשר, **לבן ואפור בלבד** | חסר |
+| `tower_dart_monkey_sheet.png` | 448×112 | 4 × 112×112 | קוף על יבשה, זורק חץ (idle, משיכה לאחור, שחרור, חזרה) | חסר |
+| `tower_dart_monkey_fast_sheet.png` | 448×112 | 4 × 112×112 | אותו קוף בגרסה "משודרגת": בנדנה וסמלים מוזהבים | חסר |
+| `tower_bomb_cannon_sheet.png` | 448×112 | 4 × 112×112 | תותח על בסיס עץ (idle, רתע, הבזק, עשן) | חסר |
+| `tower_bomb_cannon_fast_sheet.png` | 448×112 | 4 × 112×112 | תותח כפול או משוריין, עם פרטי זהב | חסר |
+| `tower_monkey_boat_sheet.png` | 448×112 | 4 × 112×112 | סירת עץ קטנה עם קוף שזורק חץ. הסירה לא זזה בין frames | חסר |
+| `tower_monkey_boat_fast_sheet.png` | 448×112 | 4 × 112×112 | סירה עם מפרש מוזהב | חסר |
+| `tower_cannon_boat_sheet.png` | 448×112 | 4 × 112×112 | סירת תותח | חסר |
+| `tower_cannon_boat_fast_sheet.png` | 448×112 | 4 × 112×112 | ספינת תותחים משוריינת עם פרטי זהב | חסר |
+
+### קליעים ואפקטים (`assets/sprites`)
+| קובץ | גודל | frames | תוכן | סטטוס |
+|---|---|---|---|---|
+| `projectile_dart.png` | 24×72 | – | חץ שפונה למעלה | חסר |
+| `projectile_bomb.png` | 48×48 | – | פצצה שחורה עגולה עם פתיל | חסר |
+| `fx_pop_sheet.png` | 864×144 | 6 × 144×144 | פיצוץ בלון: התפרצות וכוכב, **לבן בלבד**, נעלם ב־frame 5 | חסר |
+| `fx_explosion_sheet.png` | 1344×224 | 6 × 224×224 | כדור אש ועשן, נעלם ב־frame 5. הקוטר תואם לרדיוס פצצה של 105px | חסר |
+
+אפשר להשתמש ב־assets של ה־POC רק כרפרנס לסגנון. הגדלים שלהם מותאמים ל־1280×720.
+
+## 4. Prompt ההקשר (שולחים פעם אחת בתחילת שיחה)
+```
+I am building a small 2D tower-defense game in C++ (SDL3) for a university course,
+inspired by "Bloons Tower Defense". I will ask you for game art assets one at a time.
+Keep this context for all following requests.
+
+THE GAME
+- Top-down map: grass, one winding dirt path, and 2-3 small lakes next to the path.
+- Balloons ("bloons") float along the path. Each balloon is a layer: white splits into
+  4 black, black into 4 yellow, yellow into 2 blue, blue becomes red, red disappears.
+- Towers: a dart-throwing monkey and a bomb cannon on land; a monkey boat and a
+  cannon boat on water. Each tower also has a "fast" premium version that looks
+  upgraded (gold trim, extra details) but is clearly the same tower.
+- A UI side panel shows money, lives, round number, a shop and a start button.
+
+ART DIRECTION (every asset)
+- Bright, clean 2D cartoon style with thick dark outlines and simple flat shading,
+  like a casual mobile tower-defense game. All assets must look like one set.
+- Strict top-down (bird's-eye) view for everything on the map.
+- PNG with a REAL transparent background (true alpha): no checkerboard, no box,
+  no drop shadow outside the object. (Exception: the map and panel are opaque.)
+- No text, letters or numbers inside images unless the request says otherwise.
+- Anything that rotates in the game (towers, dart) must FACE STRAIGHT UP (north).
+- Always name the returned file exactly as given.
+
+SPRITE SHEETS
+- Frames in ONE horizontal row, all exactly the same size, no gaps or borders.
+- The object stays centered at the same position in every frame; only the animated
+  part changes. I give the exact frame size and count in every request.
+
+Reply "ready" and wait for the first request.
+```
+
+## 5. תבנית ל־prompt של asset
+```
+FILE NAME: <file name> (name the downloadable file exactly this).
+Create <a single sprite | a sprite sheet>: exactly <W> x <H> pixels, PNG,
+<transparent background (real alpha) | opaque>.
+<For sheets: <N> frames in one horizontal row, each exactly <w> x <h> pixels, no gaps.>
+Style: cartoon, thick dark outlines, flat shading, top-down view, same set as before.
+The object: <description from the table>. <Facing UP if it rotates.>
+<Frame list: Frame 0: ..., Frame 1: ...>
+<Special rules: white/grey only | no text | ...>
+```
+**אם הכלי לא מצליח לייצר שקיפות:** מבקשים רקע מגנטה אחיד (`#FF00FF`) ומסירים אותו אחר כך.
+
+**דוגמה ממולאת: `tower_monkey_boat_sheet.png`**
+```
+FILE NAME: tower_monkey_boat_sheet.png (name the downloadable file exactly this).
+Create a sprite sheet: exactly 448 x 112 pixels, PNG, transparent background (real alpha).
+4 frames in one horizontal row, each exactly 112 x 112 pixels, no gaps.
+Style: cartoon, thick dark outlines, flat shading, top-down view, same set as before.
+The object: a small wooden rowing boat seen from directly above, bow POINTING UP,
+with a brown monkey sitting in it holding a dart. The boat does not move between
+frames; only the monkey's throwing arm moves.
+Frame 0: idle. Frame 1: arm pulled back. Frame 2: arm forward, releasing the dart.
+Frame 3: follow-through, no dart in hand.
+No water around the boat: the background must be fully transparent.
+```
+
+## 6. Checklist לכל asset
+- [ ] גודל הקובץ וגודל כל frame **מדויקים**
+- [ ] רקע שקוף אמיתי (בודקים על רקע כהה ועל רקע בהיר)
+- [ ] אובייקט ממורכז, ובגיליון: אותה נקודת מרכז בכל frame
+- [ ] פונה למעלה, אם הוא מסתובב
+- [ ] אין טקסט, חוץ מבבאנרים
+- [ ] עקבי בסגנון עם שאר ה־assets
+- [ ] קריא בגודל התצוגה, למשל בלון ב־54px
+- [ ] **מפה:** המסלול רציף מקצה לקצה, האגמים צמודים למסלול, אין קישוטים בתוך המים
+
+## 7. אחרי שהמפה מוכנה
+את נקודות המסלול ואת הפוליגונים של האגמים מסמנים ידנית על המפה הסופית, ומעתיקים ל־`src/data/map.h`. כל שינוי במפה מחייב לעדכן את הנקודות.

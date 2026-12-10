@@ -1,0 +1,11 @@
+# Normalize our own sources to LF in the repository; checkouts use LF too, so the
+# two developers never see whole-file diffs caused by CRLF conversion (docs/decisions.md D05).
+* text=auto eol=lf
+
+# Third-party sources are vendored copies: store them byte-for-byte.
+external/** -text
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.ttf binary

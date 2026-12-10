@@ -1,0 +1,23 @@
+# Build output (VS Code CMake Tools, CLion, manual builds)
+build/
+out/
+cmake-build-*/
+
+# Per-developer CMake settings (local compiler / Ninja paths)
+CMakeUserPresets.json
+
+# IDE state
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Runtime output
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
