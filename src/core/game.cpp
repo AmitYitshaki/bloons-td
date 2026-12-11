@@ -32,7 +32,6 @@ namespace bloons {
 void initializeGameWorldServices()
 {
     configurePhysicsUnits();
-    warmUpComponentStorage();
 }
 
 bool isSimulationRunning()

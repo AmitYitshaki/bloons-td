@@ -20,7 +20,7 @@ void runSimulationStep(float stepSeconds);
 // Whether the simulation should run now (the game is Preparing or Active).
 bool isSimulationRunning();
 
-// Must run once before any entity is created: Box2D units and the engine storage warm-up.
+// Must run once before any entity is created: configures Box2D for pixel units.
 void initializeGameWorldServices();
 
 class Game {

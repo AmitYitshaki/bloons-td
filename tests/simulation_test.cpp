@@ -285,11 +285,10 @@ void testFullGameStress()
     playUntilGameOver(60 * 60 * 30, &peak, &averageMicroseconds);
     const RoundState& roundState = component<RoundState>(level());
     CHECK(roundState.phase == Phase::Won);
-    CHECK(peak < ENTITY_CAPACITY);
     std::printf("  result: %s at round %d, lives %d, money %d\n", roundState.phase == Phase::Won ? "WON" : "not won",
                 roundState.round, component<Lives>(player()).lives, component<Wallet>(player()).money);
-    std::printf("  peak live entities %d (capacity %d), average step %.1f us\n", peak, ENTITY_CAPACITY,
-                averageMicroseconds);
+    std::printf("  peak live entities %d, highest id issued %d, average step %.1f us\n", peak,
+                issuedEntityCount() - 1, averageMicroseconds);
 }
 
 void testRoundTenCrowd()
@@ -304,9 +303,10 @@ void testRoundTenCrowd()
     int peak = 0;
     double averageMicroseconds = 0.0;
     playUntilGameOver(60 * 60 * 10, &peak, &averageMicroseconds);
-    CHECK(peak < ENTITY_CAPACITY);
-    std::printf("  peak live entities %d (capacity %d), average step %.1f us, lives left %d\n", peak, ENTITY_CAPACITY,
-                averageMicroseconds, component<Lives>(player()).lives);
+    // Ids are reused, so the highest id ever issued stays close to the peak of live entities.
+    CHECK(issuedEntityCount() < 2 * peak + 100);
+    std::printf("  peak live entities %d, highest id issued %d, average step %.1f us, lives left %d\n", peak,
+                issuedEntityCount() - 1, averageMicroseconds, component<Lives>(player()).lives);
 }
 
 void testSparseDeletionKeepsOtherEntitiesIntact()

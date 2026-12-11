@@ -51,22 +51,6 @@ static_assert(AllComponents::count <= bagel::MaxComponents, "the engine supports
 static_assert(AllComponents::allTriviallyCopyable,
               "components must be trivially copyable: the engine stores them with malloc/realloc");
 
-// Largest number of entities alive at the same time. Peak use in round 10 is a few hundred;
-// see warmUpComponentStorage() for why this limit exists.
-constexpr int ENTITY_CAPACITY = 1600;
-
-// Grows every component store to ENTITY_CAPACITY before the game starts.
-//
-// bagel::DynamicBag::ensure doubles its capacity at most once per call, so the first time a
-// component is added to an entity whose id is at least twice the store's capacity, the write
-// lands past the end of the array. Ids grow with the number of live entities, and a store that
-// is used rarely (for example Transaction-like events) can be touched for the first time at a
-// high id. Adding every component at ids 199, 399, 799 and 1599 grows each store one doubling
-// at a time. The engine is not modified (D04); see docs/decisions.md D27.
-//
-// Must run once, on an empty world, before any other entity is created.
-void warmUpComponentStorage();
-
 } // namespace bloons
 
 // Storage selection: the engine picks a component's store through bagel::StoreType<T>.

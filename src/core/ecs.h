@@ -1,6 +1,5 @@
 // Small helpers over the course engine (bagel.h) used by every system: building masks,
-// iterating the entities that match a mask, finding a single entity, and creating entities
-// within the capacity prepared by warmUpComponentStorage().
+// iterating the entities that match a mask, finding a single entity, and creating entities.
 #pragma once
 
 #include "components/components.h"
@@ -64,14 +63,14 @@ inline std::optional<bagel::Entity> findFirstEntity(bagel::Mask mask)
     return std::nullopt;
 }
 
-// Creates an entity. Only entity factories (src/entities/) call this. Exceeding ENTITY_CAPACITY
-// would corrupt memory in the engine's stores (see warmUpComponentStorage), so it is a fatal
-// error with a clear message rather than silent corruption.
+// Creates an entity. Only entity factories (src/entities/) call this. Ids are reused, so the
+// largest id equals the peak number of live entities (a few hundred in round 10); the check only
+// guards the one id that must never be issued, NO_ENTITY, which components use to mean "none".
 inline bagel::Entity createEntityChecked()
 {
     const bagel::Entity entity = bagel::World::createEntity();
-    if (entity.id >= ENTITY_CAPACITY) {
-        BLOONS_LOG_ERROR("Entity capacity exceeded (%d). Raise ENTITY_CAPACITY in components.h.", ENTITY_CAPACITY);
+    if (entity.id == NO_ENTITY) {
+        BLOONS_LOG_ERROR("Entity id space exhausted: id %d is reserved for NO_ENTITY.", NO_ENTITY);
         std::abort();
     }
     return entity;
