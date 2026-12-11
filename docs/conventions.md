@@ -62,13 +62,18 @@ struct PathMovementSystem {
    ```
 4. **מערכת = struct עם פונקציות סטטיות בלבד,** בלי מצב. כל מצב נמצא ברכיב.
 5. **לוגיקה רק במערכות.** פונקציית יצירה רק מרכיבה רכיבים ומאתחלת אותם מהטבלאות. היא לא מחליטה החלטות של משחק.
-6. **ישויות נוצרות רק דרך `src/entities/`,** עם `createEntityChecked()`. אין `World::createEntity()` מחוץ לשם (חוץ מהחימום, D27).
+6. **ישויות נוצרות רק דרך `src/entities/`,** עם `createEntityChecked()`. אין `World::createEntity()` מחוץ לשם.
 7. **מחיקה רק דרך `DestroyRequest`.** אין קריאה ל־`World::destroyEntity()` מחוץ ל־CleanupSystem.
 8. **הפניה לישות** (`EntityId` בתוך רכיב) נבדקת מחדש לפני שימוש: האם ה־mask של הישות עדיין מתאים. במנוע אין generation counter.
 9. **masks נבנים בשימוש הראשון** (`static const` מקומי), לא באתחול סטטי. הסיבה: `ComponentInfo<T>::Index` נקבע באתחול דינמי, ואין סדר מובטח ביניהם.
 10. **אין משתנים גלובליים או `static` שמשתנים.** נתונים קבועים = `constexpr` ב־`src/data/`.
 11. **סוגים = enum + טבלה.** אין `switch` על סוג בתוך מערכת אם אפשר לקרוא שדה מהטבלה.
 12. **בלי ירושה ובלי `virtual`.** המרצה נגד הורשה, וב־ECS אין בה צורך.
+13. **reference לרכיב לא שורד יצירת ישות שמוסיפה רכיב מאותו סוג.** המערכים של המנוע גדלים ב־`realloc` ויכולים לזוז בזיכרון (D36). אם צריך ערך אחרי שיוצרים ישות, מעתיקים אותו לפני היצירה, או קוראים ל־`component<T>()` שוב אחריה:
+    ```cpp
+    const Position from = component<Position>(tower);   // copy: createProjectile adds a Position
+    createProjectile(world, kind, {from.x, from.y}, direction);
+    ```
 
 ## 5. המנוע (`engine/bagel.h`)
 - **לא משנים את הקובץ.** עדכון = העתקה מחדש מהריפו של המרצה ועדכון הקומיט ב־README (D04).

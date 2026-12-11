@@ -95,7 +95,7 @@
 
 **הפניה לישות אחרת** (`Target.bloon`): במנוע אין generation counter. id של ישות שנמחקה יכול להימסר לישות חדשה. לכן AttackSystem בודקת לפני כל ירייה שלישות יש עדיין את ה־mask של בלון. `Target` מחושב מחדש בכל צעד, לפני Attack.
 
-**קיבולת (D27):** `ENTITY_CAPACITY = 1600`. בעליית המשחק `warmUpComponentStorage()` מגדילה כל store לקיבולת הזו, כדי לעקוף את הבאג ב־`DynamicBag::ensure`. יצירת ישות מעבר לקיבולת עוצרת את התוכנית עם הודעה ברורה (`createEntityChecked`). בבדיקת העומס, השיא היה 193 ישויות חיות.
+**ids וזיכרון (D36):** המנוע ממחזר ids, ולכן ה־id הגבוה ביותר קרוב לשיא הישויות החיות (בבדיקת העומס: 310). המערכים של המנוע גדלים לפי הצורך (`DynamicBag::ensure`, `realloc`). לכן reference לרכיב לא נשמר מעבר ליצירת ישות שמוסיפה רכיב מאותו סוג (`conventions.md` §4.13).
 
 ## 5. מערכות (20) ולולאת המשחק
 
@@ -182,7 +182,7 @@ bloons-td/
    ├─ core/        main.cpp  game.h/.cpp  ecs.h  vec2.h  log.h/.cpp
    │               path.h/.cpp  physics.h/.cpp  sdl_context.h/.cpp
    ├─ data/        bloons.h  towers.h  map.h  rounds.h  ui.h  sprites.h
-   ├─ components/  components.h/.cpp  common.h  physics.h  bloon.h  tower.h
+   ├─ components/  components.h  common.h  physics.h  bloon.h  tower.h
    │               projectile.h  player.h  level.h  ui.h
    ├─ entities/    level  player  ui_elements  bloon  tower  projectile  effect  game_setup   (.h/.cpp)
    └─ systems/
@@ -194,7 +194,7 @@ bloons-td/
 - **`core/ecs.h`:** עזרים מעל המנוע: `maskOf<...>()`, `forEachEntity(mask, f)`, `findFirstEntity(mask)`, `component<T>(e)`, `addTag<T>(e)`, `createEntityChecked()`.
 - **`core/path.h`:** גאומטריה של המסלול: מרחק ← נקודה, וקידום מטמון המקטע.
 - **`core/physics.h`:** קטגוריות, המרת Entity↔userData, `queryCircle`, `findPhysicsWorld`.
-- **`components/components.h`:** כולל את כל קבצי הרכיבים, ומחזיק את כל ה־`StoreType` specializations, את `AllComponents`, את ה־`static_assert`s ואת `ENTITY_CAPACITY`.
+- **`components/components.h`:** כולל את כל קבצי הרכיבים, ומחזיק את כל ה־`StoreType` specializations, את `AllComponents` ואת ה־`static_assert`s.
 - **`tools/make_placeholder_assets.py`:** מייצר את ה־assets הזמניים. המפה מצוירת מאותן קואורדינטות של `data/map.h`.
 
 ## 8. מצב המימוש (11.12.2026)
@@ -205,4 +205,4 @@ bloons-td/
 4. ✅ כלכלה ובריחה.
 5. ✅ חנות והצבה.
 6. ✅ סיבובים, סיום ו־Restart.
-7. ✅ אפקטים ואנימציה. מבחן עומס: 91 מגדלים, כל 10 הסיבובים, שיא של 193 ישויות חיות, כ־21 מיקרו־שניות לצעד ב־Release.
+7. ✅ אפקטים ואנימציה. מבחן עומס (מפה של D33): 52 מגדלים, כל 10 הסיבובים, כ־13 מיקרו־שניות לצעד ב־Release. סיבוב 10 עם הגנה דלילה: שיא של 254 ישויות חיות, כ־18 מיקרו־שניות לצעד.
