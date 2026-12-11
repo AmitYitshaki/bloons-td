@@ -2,7 +2,6 @@
 #include "components/components.h"
 
 #include <cassert>
-#include <type_traits>
 
 namespace bloons {
 namespace {
@@ -25,33 +24,10 @@ void growAllStores(ComponentList<Components...>)
     (growStore<Components>(), ...);
 }
 
-// Registers SparseStore<T>::del as T's deleter, for every Sparse component. See
-// registerSparseDeleters() in components.h.
-template <class T>
-void registerDeleterIfSparse()
-{
-    if constexpr (std::is_same_v<typename bagel::StoreType<T>::Type, bagel::SparseStore<T>>) {
-        bagel::World::registerDeleter<T>(&bagel::SparseStore<T>::del);
-    }
-}
-
-template <class... Components>
-void registerAllSparseDeleters(ComponentList<Components...>)
-{
-    (registerDeleterIfSparse<Components>(), ...);
-}
-
 } // namespace
-
-void registerSparseDeleters()
-{
-    registerAllSparseDeleters(AllComponents{});
-}
 
 void warmUpComponentStorage()
 {
-    registerSparseDeleters();
-
     // Create ids 0 .. ENTITY_CAPACITY-1 so that every id used below exists.
     for (int index = 0; index < ENTITY_CAPACITY; ++index) {
         [[maybe_unused]] const bagel::Entity entity = bagel::World::createEntity();

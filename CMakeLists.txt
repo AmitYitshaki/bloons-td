@@ -36,9 +36,13 @@ set(SDLIMAGE_TIF OFF CACHE BOOL "" FORCE)
 set(SDLIMAGE_WEBP OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/SDL_image EXCLUDE_FROM_ALL)
 
+# Same Box2D options as the course project (bagel27 CMakeLists.txt, lecture 7).
 set(BOX2D_SAMPLES OFF CACHE BOOL "" FORCE)
 set(BOX2D_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(BOX2D_BENCHMARKS OFF CACHE BOOL "" FORCE)
+set(BOX2D_DOCS OFF CACHE BOOL "" FORCE)
+set(BOX2D_PROFILE OFF CACHE BOOL "" FORCE)
+set(BOX2D_VALIDATE OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/box2d EXCLUDE_FROM_ALL)
 
 # ---------------------------------------------------------------------------

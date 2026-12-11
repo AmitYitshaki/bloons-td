@@ -64,21 +64,8 @@ constexpr int ENTITY_CAPACITY = 1600;
 // high id. Adding every component at ids 199, 399, 799 and 1599 grows each store one doubling
 // at a time. The engine is not modified (D04); see docs/decisions.md D27.
 //
-// Must run once, on an empty world, before any other entity is created. Calls
-// registerSparseDeleters() first.
+// Must run once, on an empty world, before any other entity is created.
 void warmUpComponentStorage();
-
-// Registers the delete function of every Sparse component with bagel::World.
-//
-// The engine means to do this automatically: each SparseStore<T> has a static member
-// `RegisterHelper<T> _reg{del}` whose constructor calls World::registerDeleter<T>. But a static
-// data member of a class template is only instantiated when something uses it, and nothing
-// uses `_reg`, so the registration never happens (verified on GCC 13, Linux and MinGW). Without
-// it, World::destroyEntity clears the mask bits of Sparse components but leaves their entries
-// in the store. This function registers the same functions through the engine's public API, at
-// run time, when ComponentInfo<T>::Index is already assigned. The engine is not modified (D04);
-// see docs/decisions.md D32.
-void registerSparseDeleters();
 
 } // namespace bloons
 

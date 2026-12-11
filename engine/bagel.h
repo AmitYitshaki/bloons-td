@@ -55,6 +55,8 @@ namespace bagel
 		void ensure(int idx) {
 			if (idx >= _capacity) {
 				_capacity *= 2;
+				if (idx >= _capacity)
+					_capacity = idx+1;
 				_arr = static_cast<T*>(std::realloc(_arr, sizeof(T) * _capacity));
 			}
 		}
@@ -82,15 +84,7 @@ namespace bagel
 	};
 
 
-	inline int compCounter = -1;
-	template <class T>
-	struct ComponentInfo : NoInstance
-	{
-		static inline const int Index = ++compCounter;
-	};
-
 	using DeleteFunc = void (*)(Entity);
-	template <class T> struct RegisterHelper;
 
 	template <class T>
 	class DenseStore
@@ -100,23 +94,18 @@ namespace bagel
 			_bag.ensure(e.id);
 			get(e) = val;
 		}
-		static void del(Entity) {}
 		static T& get(int idx) { return _bag[idx]; }
 		static T& get(Entity e) { return _bag[e.id]; }
 	private:
 		static inline DynamicBag<T, 100> _bag;
-		__attribute__((used)) static inline RegisterHelper<T> _reg{nullptr};
 	};
 	template <class T>
 	class TaggedStore
 	{
 	public:
 		static void add(Entity, const T&) {	}
-		static void del(Entity) {}
 		static T& get(Entity) = delete;
 		static T& get(int) = delete;
-	private:
-		__attribute__((used)) static inline RegisterHelper<T> _reg{nullptr};
 	};
 	template <class T>
 	class SparseStore
@@ -146,7 +135,6 @@ namespace bagel
 		static inline DynamicBag<T, 100> _comps;
 		static inline DynamicBag<Entity, 100> _compToId;
 		static inline DynamicBag<int, 100> _idToComp;
-		__attribute__((used)) static inline RegisterHelper<T> _reg{del};
 	};
 
 	template <class T>
@@ -155,14 +143,10 @@ namespace bagel
 		using Type = DenseStore<T>;
 	};
 
+	template <class> struct ComponentInfo;
 
 	class World : public NoInstance
 	{
-		static auto& _deleters() {
-			static DeleteFunc
-				_deleters[MaxComponents] = {nullptr};
-			return _deleters;
-		}
 	public:
 		static Entity createEntity() {
 			if (_ids.size() > 0)
@@ -173,16 +157,11 @@ namespace bagel
 		static void destroyEntity(Entity entity) {
 			int ctz;
 			while ((ctz = _masks[entity.id].ctz()) != -1) {
-				if (_deleters()[ctz])
-					_deleters()[ctz](entity);
+				if (_deleters[ctz])
+					_deleters[ctz](entity);
 				_masks[entity.id].clear(ctz);
 			}
 			_ids.push(entity.id);
-		}
-
-		template <class T>
-		static void registerDeleter(DeleteFunc dfunc) {
-			_deleters()[ComponentInfo<T>::Index] = dfunc;
 		}
 
 		template <class T>
@@ -193,7 +172,8 @@ namespace bagel
 		template <class T>
 		static void delComponent(Entity e) {
 			_masks[e.id].clear(ComponentInfo<T>::Index);
-			StoreType<T>::Type::del(e);
+			if constexpr (requires { StoreType<T>::Type::del(e); })
+				StoreType<T>::Type::del(e);
 		}
 		template <class T>
 		static T& getComponent(Entity e) {
@@ -204,16 +184,28 @@ namespace bagel
 			return _masks[e.id];
 		}
 		static int numEntities() { return _nextId; }
+
+		template <class T>
+		static int registerComponent() {
+			const int idx = ++_compCounter;
+			if constexpr (requires(Entity e) { StoreType<T>::Type::del(e); })
+				_deleters[idx] = &StoreType<T>::Type::del;
+			else
+				_deleters[idx] = nullptr;
+			return idx;
+		}
 	private:
 		static inline EntityId _nextId = -1;
 		static inline DynamicBag<EntityId,50> _ids;
 		static inline DynamicBag<Mask,50> _masks;
+		static inline int _compCounter = -1;
+		static inline DeleteFunc _deleters[MaxComponents];
 	};
-	template <class T> struct RegisterHelper
+
+	template <class T>
+	struct ComponentInfo : NoInstance
 	{
-		explicit RegisterHelper(DeleteFunc func) {
-			World::registerDeleter<T>(func);
-		}
+		static inline const int Index = World::registerComponent<T>();
 	};
 
 	class MaskBuilder

@@ -10,4 +10,4 @@ Do not edit files here; to upgrade, replace the whole folder with another releas
 | `box2d/` | https://github.com/erincatto/box2d | `v3.2.0` | `178495ba35695aefe9c321e569d2277f06db3b90` | MIT |
 
 The course engine is in `engine/bagel.h`, copied from the lecturer's repository
-(`moshesu/bagel27`, commit `dc5dfc1`, 2026-12-02 "Lecture 6 - part 2"), unmodified.
+(`moshesu/bagel27`, commit `fe2afa1`, 2026-12-11 "Update bagel.h", after lecture 7), unmodified.
