@@ -155,7 +155,7 @@ int main(int argc, char* argv[])
     component<Wallet>(player).money = 5000;
     pushClick(game, SHOP_COLUMN_X[1], SHOP_ROW_Y[1]);
     frame();
-    pushClick(game, 410.0f, 700.0f);   // beside the bay forest
+    pushClick(game, 400.0f, 790.0f);   // beside the bay forest, clear of the bush and the rock
     frame();
     pushClick(game, SHOP_COLUMN_X[1], SHOP_ROW_Y[3]);
     frame();

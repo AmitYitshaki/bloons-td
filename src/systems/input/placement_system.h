@@ -19,8 +19,8 @@ struct PlacementSystem {
     static void update();
 
     // Whether a tower of `kind` may stand at `center`, ignoring money (docs/game-design.md §5):
-    // inside the play area, off the path, not overlapping another tower or a forest, and on land or with
-    // its center in a lake depending on the tower's terrain.
+    // inside the play area, off the path, not overlapping another tower, a forest, a bush or a rock
+    // (D41), and on land or with its center in a lake depending on the tower's terrain.
     static bool isSpotValid(b2WorldId world, TowerKind kind, Vec2 center);
 };
 

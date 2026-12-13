@@ -122,6 +122,11 @@ void testPlacementRules()
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {660.0f, 120.0f}));       // touches forest
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {20.0f, 700.0f}));        // off screen
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {1430.0f, 600.0f}));      // under panel
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {463.0f, 180.0f}));       // on a bush
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::BombCannon, {463.0f, 120.0f}));       // grazes it
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {463.0f, 247.0f}));        // clear
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {44.0f, 729.0f}));        // on a rock
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {44.0f, 785.0f}));        // grazes it
 
     createTower(physics, TowerKind::DartMonkey, {620.0f, 120.0f});
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {620.0f, 170.0f}));       // overlaps

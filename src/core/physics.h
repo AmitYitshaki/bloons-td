@@ -23,6 +23,7 @@ constexpr std::uint64_t Tower = 1u << 2;
 constexpr std::uint64_t Path = 1u << 3;
 constexpr std::uint64_t Water = 1u << 4;
 constexpr std::uint64_t Forest = 1u << 5;
+constexpr std::uint64_t Obstacle = 1u << 6;   // bushes and rocks (D41)
 } // namespace PhysicsCategory
 
 // Color of each category in the physics debug view (PhysicsDebugSystem, D40). Factories store it
@@ -36,6 +37,7 @@ constexpr std::uint32_t Tower = b2_colorLime;
 constexpr std::uint32_t Path = b2_colorMagenta;
 constexpr std::uint32_t Water = b2_colorCyan;
 constexpr std::uint32_t Forest = b2_colorOrange;
+constexpr std::uint32_t Obstacle = b2_colorYellow;
 } // namespace PhysicsDebugColor
 
 // Pixels per Box2D "meter". The game works in pixels, so Box2D's internal tolerances are scaled

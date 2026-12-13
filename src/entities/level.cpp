@@ -47,6 +47,15 @@ void createStaticTerrain(b2WorldId world, bagel::Entity level)
     for (const PolygonArea& forest : FORESTS) {
         addPolygon(terrain, forestShape, forest);
     }
+
+    // Bushes and rocks (no towers, D41): one capsule each.
+    b2ShapeDef obstacleShape = b2DefaultShapeDef();
+    obstacleShape.filter.categoryBits = PhysicsCategory::Obstacle;
+    obstacleShape.material.customColor = PhysicsDebugColor::Obstacle;
+    for (const ObstacleArea& obstacle : OBSTACLES) {
+        const b2Capsule capsule{toBox2D(obstacle.axisStart), toBox2D(obstacle.axisEnd), obstacle.radius};
+        b2CreateCapsuleShape(terrain, &obstacleShape, &capsule);
+    }
 }
 
 } // namespace

@@ -110,12 +110,13 @@ Original design, bright cartoon style with thick dark-brown outlines, strict top
   Keep their outline simple and roughly round/octagonal, as in the layout.
 - Forests: the attached layout has TWO dense forest areas (clusters of dark-green tree crowns,
   top-down). Keep them exactly where they are and the same size: towers cannot be built there.
-- Decorations: a few bushes, rocks and flower patches, ONLY on grass and at least a path-width
-  away from the path, the lakes and the forests. Keep the remaining grass areas open next to the
-  path for building towers.
+- Decorations: keep the bushes and rocks of the attached layout exactly where they are and about
+  the same size (towers cannot be built on them). Do not add other bushes or rocks; flat flower
+  patches are fine, ONLY on grass and away from the path, the lakes and the forests. Keep the
+  remaining grass areas open next to the path for building towers.
 - No balloons, no towers, no UI, no text.
 ```
-**Checklist:** המסלול רציף ובאותו מקום · שלושת מקווי המים ושני היערות במקום ובאותו גודל · אין קישוט על המסלול, במים או ביערות · יש שטחי דשא פנויים ליד המסלול.
+**Checklist:** המסלול רציף ובאותו מקום · שלושת מקווי המים ושני היערות במקום ובאותו גודל · אין קישוט על המסלול, במים או ביערות · השיחים והסלעים במקום של ה־layout (בודקים עם F1 מול `OBSTACLES`) · יש שטחי דשא פנויים ליד המסלול.
 
 **תיאור ה־layout במילים** (גיבוי, אם הכלי לא מקבל תמונה). קואורדינטות באחוזים, מהפינה השמאלית העליונה (D33, `game-design.md` §2.1):
 - **המסלול** (רוחב כ־6% מרוחב התמונה): נכנס בשפה השמאלית ב־17% גובה, ואז:

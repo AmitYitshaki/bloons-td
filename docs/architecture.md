@@ -28,7 +28,7 @@
 - **world:** כבידה (0,0). ה־`b2WorldId` נשמר ברכיב `PhysicsWorld` של ישות ה־Level.
 - **צעד:** `b2World_Step(worldId, 1.0f/60.0f, 4)` (D19).
 - **קישור לישות:** ה־`userData` של כל body הוא ה־`EntityId`, שמומר ל־`void*`. מ־shape שחוזר מאירוע או משאילתה מגיעים לישות דרך `b2Shape_GetBody` ו־`b2Body_GetUserData`. ההמרות נמצאות רק ב־`core/physics`.
-- **קטגוריות** (`b2Filter.categoryBits` / `maskBits`): `Bloon`, `Projectile`, `Tower`, `Path`, `Water`, `Forest`.
+- **קטגוריות** (`b2Filter.categoryBits` / `maskBits`): `Bloon`, `Projectile`, `Tower`, `Path`, `Water`, `Forest`, `Obstacle` (שיחים וסלעים, D41).
 
 ### 2.3 שימושים
 | שימוש | מנגנון | מערכת |
@@ -36,7 +36,7 @@
 | פגיעת קליע בבלון | ה־shape של הקליע הוא sensor (`isSensor`, `enableSensorEvents`), ולבלון יש `enableSensorEvents`. בכל צעד קוראים את `b2World_GetSensorEvents`, ומשתמשים ב־begin events | CollisionSystem |
 | בחירת מטרה | `b2World_OverlapShape` עם עיגול ברדיוס הטווח (`b2MakeProxy`), מסונן לקטגוריית `Bloon` | TargetingSystem |
 | רדיוס פצצה | אותו דבר, עם רדיוס הפיצוץ | CollisionSystem |
-| חוקיות הצבה | `b2World_OverlapShape` של בסיס המגדל מול `Path`, `Tower`, `Forest` ו־`Water` (מגדל יבשה). למגדל מים: בדיקה שהמרכז בתוך shape של `Water` | PlacementSystem |
+| חוקיות הצבה | `b2World_OverlapShape` של בסיס המגדל מול `Path`, `Tower`, `Forest`, `Obstacle` ו־`Water` (מגדל יבשה). למגדל מים: בדיקה שהמרכז בתוך shape של `Water` | PlacementSystem |
 
 **אומת:** בקוד של Box2D 3.2 (`src/sensor.c`), sensor שואל את שלושת העצים (static, kinematic, dynamic). הבדיקה `a dart monkey pops a red bloon` ב־`tests/simulation_test.cpp` מראה שזה עובד גם בפועל. שאילתות world ב־3.2 מקבלות origin מסוג `b2Pos`, ומעבירים `b2Pos_zero`.
 

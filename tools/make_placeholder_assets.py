@@ -4,7 +4,8 @@ The placeholders let the game run before the AI-generated art exists. They reuse
 assignment-2 mock-up (bloons-sdl-poc/res) where one exists, resized to the sizes of the asset guide,
 and draw the rest (map, panel, buttons, digits, boats, fast-tower variants, banners) with Pillow.
 
-The map is drawn from the same path and lake coordinates as src/data/map.h; keep the two in sync.
+The map is drawn from the same path, lake, forest and obstacle coordinates as src/data/map.h; keep
+the two in sync.
 
 Usage:
     python tools/make_placeholder_assets.py <mock-up res folder> <output assets folder> <TTF font>
@@ -26,6 +27,10 @@ PATH_POINTS = [(-40, 180), (300, 180), (300, 520), (120, 520), (120, 880), (520,
 PATH_WIDTH = 90
 LAKES = [((150, 350), 60, 60), ((880, 490), 70, 70), ((1130, 560), 70, 230)]   # octagons: center, rx, ry
 FORESTS = [(175, 600, 330, 825), (700, 40, 950, 250)]                         # rectangles: l, t, r, b
+DECORATIONS = [("bush", 463, 180), ("rock", 44, 729), ("bush", 181, 1025), ("rock", 473, 151),   # OBSTACLES
+               ("bush", 613, 846), ("bush", 1387, 156), ("bush", 1377, 838), ("rock", 447, 1014),
+               ("bush", 422, 709), ("rock", 1329, 1023), ("rock", 407, 631), ("bush", 396, 71),
+               ("bush", 378, 82), ("rock", 216, 58)]
 # ---------------------------------------------------------------------------------------------------
 
 OUTLINE = (40, 30, 20, 255)
@@ -38,15 +43,6 @@ def octagon(center, radius_x, radius_y):
 
 def resized(image, size):
     return image.resize(size, Image.LANCZOS)
-
-
-def distance_to_segment(point, a, b):
-    ax, ay = a
-    bx, by = b
-    px, py = point
-    dx, dy = bx - ax, by - ay
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
 def make_map(out):
@@ -79,24 +75,12 @@ def make_map(out):
                 draw.ellipse([x - r, y - r, x + r, y + r], fill=rng.choice([(34, 100, 40, 255), (46, 120, 48, 255)]),
                              outline=OUTLINE, width=2)
 
-    def far_from_everything(x, y, margin):
-        if any(distance_to_segment((x, y), a, b) < PATH_WIDTH / 2 + margin for a, b in zip(PATH_POINTS, PATH_POINTS[1:])):
-            return False
-        if any(l - margin < x < r + margin and t - margin < y < b + margin for l, t, r, b in FORESTS):
-            return False
-        return all(math.hypot((x - c[0]) / (rx + margin), (y - c[1]) / (ry + margin)) > 1 for c, rx, ry in LAKES)
-
-    placed = 0
-    while placed < 14:   # bushes and rocks (decoration only, D16)
-        x, y = rng.randrange(40, width - 40), rng.randrange(40, height - 40)
-        if not far_from_everything(x, y, 30):
-            continue
-        if rng.random() < 0.6:
+    for kind, x, y in DECORATIONS:   # bushes and rocks: towers may not overlap them (D41)
+        if kind == "bush":
             for dx, dy, r in ((0, 0, 22), (-16, 8, 16), (16, 8, 16)):
                 draw.ellipse([x + dx - r, y + dy - r, x + dx + r, y + dy + r], fill=(46, 120, 40, 255), outline=OUTLINE, width=2)
         else:
             draw.ellipse([x - 18, y - 12, x + 18, y + 12], fill=(150, 150, 150, 255), outline=OUTLINE, width=2)
-        placed += 1
     image.save(out / "maps" / "map_meadow.png")
 
 
