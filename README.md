@@ -60,6 +60,8 @@ build/tests/render_smoke <folder>          # offscreen screenshots of a scripted
 | [docs/assets-guide.md](docs/assets-guide.md) | Art conventions: sizes, names, orientation, transparency |
 | [docs/asset-prompts.md](docs/asset-prompts.md) | Ready AI prompts for every asset: required, optional improvements, future |
 | [docs/gaps.md](docs/gaps.md) | Open issues and what is left to do |
+| [docs/assignment.md](docs/assignment.md) | The assignment instructions (transcribed) and how the repository meets them |
+| [docs/ecs-design.pdf](docs/ecs-design.pdf) | The submitted ECS design document (components, entities, systems) |
 
 ## Third-party code
 - `engine/bagel.h` — course engine by the lecturer (`moshesu/bagel27`, commit `fe2afa1`), unmodified.
