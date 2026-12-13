@@ -42,7 +42,7 @@
 
 **למה kinematic ו־dynamic:** ב־Box2D, bodies קינמטיים לא מתנגשים עם static או עם kinematic אחרים, ו־dynamic מתנגש עם כולם. לכן בלונים לא "נתקעים" במסלול או זה בזה, וקליע דינמי עם sensor מזהה אותם בלי שום תגובה פיזיקלית.
 
-## 3. ישויות (11)
+## 3. ישויות (12)
 כל ישות נוצרת רק דרך פונקציית יצירה ב־`src/entities/`.
 
 | ישות | פונקציית יצירה (קובץ) | רכיבים |
@@ -53,6 +53,7 @@
 | Button | `createButton(...)` (`ui_elements`) | Position, Sprite, Button |
 | Decoration | `createDecoration(...)` (`ui_elements`) | Position, Sprite. תמונה סטטית: רקע הפאנל, אייקוני HUD, אייקוני החנות |
 | חלון Restart | `createRestartDialog()` (`ui_elements`) | 4 ישויות: 2 Decoration (רקע מכהה, תיבת השאלה) ו־2 Button (Restart, Cancel), כולן עם התגית `DialogElement` (D39) |
+| חלון הוראות | `createInstructionsDialog(page)` (`ui_elements`) | עמוד אחד בכל פעם, 4 ישויות עם `DialogElement`: רקע מכהה, תיבת העמוד, Button של Play ו־Button של Next או Back (D44) |
 | כרטיס חנות | `createShopCard(kind, buttonCenter)` (`ui_elements`) | Position, Sprite (מוסתר), ShopCard. אחד לכל מגדל, מעל האייקון שלו בחנות (D43) |
 | Bloon | `createBloon(world, layer, pathDistance)` (`bloon`) | Position, Sprite, Body (kinematic), Bloon, PathFollower |
 | Tower | `createTower(world, kind, center)` (`tower`) | Position, Sprite, Body (static), Tower, Cooldown, Target |
@@ -126,7 +127,7 @@ present()
 | # | מערכת | אחריות |
 |---|---|---|
 | 1 | InputSystem | אירועי SDL ← `Pointer` ו־`Position` של ה־Cursor, בקואורדינטות לוגיות. מחזירה false כשהחלון נסגר |
-| 2 | ButtonSystem | לחיצה ← `BuildMode` / `StartRoundRequest` / `RestartRequest`, פתיחה וסגירה של חלון ה־Restart (D39). בנוסף: קנייה שאין כסף בשבילה באפור, Start באפור מחוץ ל־Preparing, כפתור "שחק שוב" מוסתר עד סוף המשחק. כשחלון פתוח, כל כפתור מחוץ לו אפור ולא מגיב |
+| 2 | ButtonSystem | לחיצה ← `BuildMode` / `StartRoundRequest` / `RestartRequest`, פתיחה וסגירה של חלון ה־Restart (D39) ושל חלון ההוראות, ומעבר בין העמודים שלו (D44). בנוסף: קנייה שאין כסף בשבילה באפור, Start באפור מחוץ ל־Preparing, כפתור "שחק שוב" מוסתר עד סוף המשחק. כשחלון פתוח, כל כפתור מחוץ לו אפור ולא מגיב |
 | 3 | ShopCardSystem | הכרטיס של כפתור החנות שהעכבר מעליו ← `Sprite.visible`, וכל השאר מוסתרים. כשחלון פתוח אין כרטיס (D43) |
 | 4 | PlacementSystem 🧱 | במצב בנייה: מגדל־רפאים תחת הסמן וחוקיות (`isSpotValid`). לחיצה שמאלית מציבה ומשלמת. לחיצה ימנית, Esc או סוף המשחק מבטלים |
 | 5 | RestartSystem | `RestartRequest` ← `DestroyRequest` לכל הישויות, ו־`createNewGame()` |

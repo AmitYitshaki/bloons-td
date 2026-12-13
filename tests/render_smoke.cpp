@@ -96,7 +96,17 @@ int main(int argc, char* argv[])
         }
     };
 
+    // The instructions window opens with the game (D44): page 1, Next to page 2, then Play.
     frame(2);
+    shot("00a_instructions");
+    expect(countEntities(maskOf<DialogElement>()) == 4, "the instructions open at launch");
+    pushClick(game, INSTRUCTIONS_NEXT_POSITION.x, INSTRUCTIONS_NEXT_POSITION.y);
+    frame(2);
+    shot("00b_instructions_bloons");
+    expect(countEntities(maskOf<DialogElement>()) == 4, "Next replaces the page");
+    pushClick(game, INSTRUCTIONS_PLAY_POSITION.x, INSTRUCTIONS_PLAY_POSITION.y);
+    frame(2);
+    expect(countEntities(maskOf<DialogElement>()) == 0, "Play closes the instructions");
     shot("01_start");
 
     // Hovering a shop button shows its explanation card over the icon (D43).

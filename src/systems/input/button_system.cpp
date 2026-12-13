@@ -68,6 +68,8 @@ void ButtonSystem::update()
             break;
         case ButtonAction::AskRestart:
         case ButtonAction::CloseDialog:
+        case ButtonAction::ShowHowToPlay:
+        case ButtonAction::ShowBloonInfo:
             enabled = true;
             break;
         }
@@ -110,6 +112,14 @@ void ButtonSystem::update()
         break;
     case ButtonAction::CloseDialog:
         closeDialog();
+        break;
+    case ButtonAction::ShowHowToPlay:
+    case ButtonAction::ShowBloonInfo:
+        // From the panel's "?" no dialog is open; from Next / Back the other page is replaced.
+        closeDialog();
+        component<BuildMode>(*player).active = false;   // PlacementSystem removes the preview
+        createInstructionsDialog(*clickedAction == ButtonAction::ShowHowToPlay ? InstructionsPage::HowToPlay
+                                                                               : InstructionsPage::BloonInfo);
         break;
     }
 }

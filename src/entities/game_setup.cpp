@@ -55,6 +55,8 @@ void createNewGame()
     createButton(ButtonAction::AskRestart, TowerKind::DartMonkey, PANEL_RESTART_BUTTON_POSITION,
                  PANEL_RESTART_BUTTON_SIZE, PANEL_RESTART_BUTTON_SIZE, TextureId::RestartIcon,
                  DrawLayer::PanelWidgets);
+    createButton(ButtonAction::ShowHowToPlay, TowerKind::DartMonkey, HELP_BUTTON_POSITION, PANEL_RESTART_BUTTON_SIZE,
+                 PANEL_RESTART_BUTTON_SIZE, TextureId::HelpIcon, DrawLayer::PanelWidgets);
 }
 
 } // namespace bloons

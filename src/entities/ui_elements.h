@@ -27,4 +27,14 @@ bagel::Entity createShopCard(TowerKind towerKind, Vec2 buttonCenter);
 // Cancel (CloseDialog). ButtonSystem opens it and closes it (D39).
 void createRestartDialog();
 
+// Instructions window (D44), one page at a time, every entity tagged DialogElement:
+//   HowToPlay: a Decoration with the rules, a Play Button (CloseDialog) and a Next Button
+//              (ShowBloonInfo).
+//   BloonInfo: a Decoration with the bloons' splits, values and leak costs, a Play Button and a
+//              Back Button (ShowHowToPlay).
+// Both pages also get the Decoration that dims the play area. ButtonSystem switches pages by
+// closing the open one and creating the other.
+enum class InstructionsPage : std::uint8_t { HowToPlay, BloonInfo };
+void createInstructionsDialog(InstructionsPage page);
+
 } // namespace bloons

@@ -38,6 +38,11 @@ Commands (run from the repository root; requires Pillow: pip install pillow):
       translucent layer with the tower's name, Hits, Speed (level 1-3), Range and Place. The
       values are read from the TOWERS table in src/data/towers.h, so rerun it after a change.
 
+  python tools/asset_tool.py instructions
+      Draws the two pages of the instructions window ("How to Play", and "Know the Bloons" with
+      each bloon's split, value and leak cost read from the LAYERS table in src/data/bloons.h),
+      the "?" panel button and the window's Play / Next / Back buttons (D44).
+
   python tools/asset_tool.py check
       Verifies every texture: file exists, exact size, transparency where required, and that no
       frame of a sheet is empty.
@@ -248,6 +253,153 @@ def command_cards(_):
     save(sheet, target)
 
 
+BLOONS_HEADER = ROOT / "src" / "data" / "bloons.h"
+PANEL_BEIGE, PANEL_BROWN = (226, 196, 140, 255), (90, 60, 34, 255)
+WOOD, WOOD_DARK = (120, 82, 48, 255), (70, 46, 26, 255)
+BULLET, BULLET_BORDER = (245, 140, 40, 255), (150, 70, 10, 255)
+GREEN, GREEN_DARK = (67, 160, 71, 255), (27, 94, 32, 255)
+BLUE, BLUE_DARK = (30, 90, 170, 255), (15, 50, 110, 255)
+WHITE, INK, GOLD = (255, 255, 255, 255), (20, 12, 6, 255), (255, 213, 79, 255)
+BODY_TEXT, LIVES_RED = (62, 38, 18, 255), (200, 30, 30, 255)
+HOW_TO_PLAY_LINES = [
+    "Bloons follow the path to the exit.",
+    "Every bloon that escapes costs lives.",
+    "Pop bloons with towers to earn money.",
+    "Buy a tower in the shop, then click the map.",
+    "Land towers go on grass, boats on water -",
+    "  not on the path, trees, bushes or rocks.",   # leading spaces: continues the line above
+    "Hover a shop button to see what it does.",
+    "Right click or Esc cancels a purchase.",
+    "Press \u25B6 to send the next round.",
+    "Survive all 10 rounds to win!",
+]
+BLOON_LINES = [
+    "Popping a bloon releases the ones inside it.",
+    "Each layer you pop gives $1.",
+    "An escaping bloon costs 1 life per layer.",
+    "Inner bloons are faster - stop them early!",
+]
+
+
+def standard_font(size):
+    return ImageFont.truetype(str(STANDARD_FONT), size)
+
+
+def rounded_box(size, fill, border, width, radius):
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
+    ImageDraw.Draw(image).rounded_rectangle((1, 1, size[0] - 2, size[1] - 2), radius, fill=fill, outline=border,
+                                            width=width)
+    return image
+
+
+def outlined_text(image, words, center, size, fill):
+    ImageDraw.Draw(image).text(center, words, font=standard_font(size), fill=fill, anchor="mm",
+                               stroke_width=max(2, size // 14), stroke_fill=INK)
+
+
+def dialog_page(size, title, page_label, page_label_x):
+    """An empty window in the style of the restart dialog: wood frame, beige inside, gold title."""
+    width, height = size
+    image = rounded_box(size, WOOD, WOOD_DARK, 8, 28)
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((26, 26, width - 27, height - 27), 20, fill=PANEL_BEIGE, outline=PANEL_BROWN, width=4)
+    outlined_text(image, title, (width / 2, 92), 56, GOLD)
+    draw.text((page_label_x, height - 90), page_label, font=standard_font(30), fill=PANEL_BROWN, anchor="mm")
+    return image
+
+
+def bullet_lines(image, lines, top):
+    draw = ImageDraw.Draw(image)
+    for index, line in enumerate(lines):
+        y = top + index * 46
+        if not line.startswith("  "):
+            draw.ellipse((78, y - 7, 92, y + 7), fill=BULLET, outline=BULLET_BORDER, width=2)
+        draw.text((112, y), line.strip(), font=standard_font(30), fill=BODY_TEXT, anchor="lm")
+
+
+def load_layers():
+    pattern = re.compile(r"/\*\s*(\w+)\s*\*/\s*\{LayerKind::(\w+),\s*(\d+),\s*[\d.]+f,\s*([\d.]+)f,"
+                         r"\s*0x([0-9A-Fa-f]{8})")
+    layers = {}
+    for name, child, count, radius, rgba in pattern.findall(BLOONS_HEADER.read_text(encoding="utf-8")):
+        layers[name] = {"child": child, "count": int(count), "radius": float(radius),
+                        "color": tuple(int(rgba[i:i + 2], 16) for i in (0, 2, 4))}
+
+    def value(name):   # the game's leakCost: 1 + childCount x the child's value; Red = 1
+        layer = layers[name]
+        return 1 if layer["child"] == "Count" else 1 + layer["count"] * value(layer["child"])
+
+    for name, layer in layers.items():
+        layer["value"] = value(name)
+    return layers
+
+
+def tinted_bloon(color, size):
+    """The bloon sprite tinted like the game does (color modulation of a white base)."""
+    red, green, blue, alpha = Image.open(ASSETS / "sprites" / "bloon_base.png").convert("RGBA").split()
+    channels = [channel.point(lambda v, c=c: v * c // 255) for channel, c in zip((red, green, blue), color)]
+    return Image.merge("RGBA", (*channels, alpha)).resize((size, size), Image.LANCZOS)
+
+
+def how_to_play_page(target):
+    frames, width, height = spec_for(target)
+    image = dialog_page((width * frames, height), "How to Play", "1/2", 140)
+    bullet_lines(image, HOW_TO_PLAY_LINES, 172)
+    save(image, target)
+
+
+def bloons_page(target):
+    frames, width, height = spec_for(target)
+    image = dialog_page((width * frames, height), "Know the Bloons", "2/2", width - 140)
+    draw = ImageDraw.Draw(image)
+    layers = load_layers()
+    chain = [max(layers, key=lambda name: layers[name]["value"])]   # the outermost bloon
+    while layers[chain[-1]]["child"] != "Count":
+        chain.append(layers[chain[-1]]["child"])
+    row_y = 230
+    for index, name in enumerate(chain):
+        layer = layers[name]
+        center_x = 130 + index * 160
+        size = int(layer["radius"] * 2.9)
+        image.alpha_composite(tinted_bloon(layer["color"], size), (int(center_x - size / 2), int(row_y - size / 2)))
+        draw.text((center_x, row_y + 70), name, font=standard_font(26), fill=BODY_TEXT, anchor="mm")
+        outlined_text(image, f"${layer['value']}", (center_x, row_y + 112), 32, GOLD)
+        draw.text((center_x, row_y + 152), f"-{layer['value']} \u2665", font=standard_font(30), fill=LIVES_RED,
+                  anchor="mm")
+        if index + 1 < len(chain):   # "xN" and an arrow towards the child
+            middle = center_x + 80
+            draw.text((middle, row_y - 8), f"\u00D7{layer['count']}", font=standard_font(26), fill=BODY_TEXT,
+                      anchor="mb")
+            draw.text((middle, row_y + 4), "\u25B6", font=standard_font(26), fill=BULLET_BORDER, anchor="mm")
+    bullet_lines(image, BLOON_LINES, 450)
+    save(image, target)
+
+
+def text_button(target, words, fill, border, text_size, radius):
+    frames, width, height = spec_for(target)
+    image = rounded_box((width * frames, height), fill, border, 5, radius)
+    outlined_text(image, words, (width / 2, height / 2), text_size, WHITE)
+    save(image, target)
+
+
+def help_icon(target):
+    frames, width, height = spec_for(target)
+    image = rounded_box((width * frames, height), PANEL_BEIGE, PANEL_BROWN, 4, 14)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((width * 0.2, height * 0.2, width * 0.8, height * 0.8), fill=BLUE)
+    draw.text((width / 2, height / 2 + 1), "?", font=standard_font(int(height * 0.48)), fill=WHITE, anchor="mm")
+    save(image, target)
+
+
+def command_instructions(_):
+    how_to_play_page("ui/ui_dialog_instructions.png")
+    bloons_page("ui/ui_dialog_bloons.png")
+    text_button("ui/ui_dialog_play.png", "Play", GREEN, GREEN_DARK, 38, 22)
+    text_button("ui/ui_dialog_next.png", "Next \u25B6", BLUE, BLUE_DARK, 30, 20)
+    text_button("ui/ui_dialog_back.png", "\u25C0 Back", BLUE, BLUE_DARK, 30, 20)
+    help_icon("ui/ui_help_icon.png")
+
+
 def command_check(_):
     problems = 0
     for file, (frames, width, height) in load_specs().items():
@@ -309,10 +461,12 @@ def main():
     text.add_argument("--stroke", default="140C06")
     text.add_argument("--mode", choices=["contain", "cover", "stretch"], default="contain")
     sub.add_parser("cards")
+    sub.add_parser("instructions")
     sub.add_parser("check")
     args = parser.parse_args()
     handlers = {"specs": command_specs, "fit": command_fit, "sheet": command_sheet, "split": command_split,
                 "digits": command_digits, "text": command_text, "cards": command_cards,
+                "instructions": command_instructions,
                 "check": command_check}
     sys.exit(handlers[args.command](args) or 0)
 

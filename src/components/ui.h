@@ -10,7 +10,17 @@ namespace bloons {
 // BuyTower: enter build mode. StartRound: start the next round. Restart: start a new game now
 // (end-screen button, and the confirm button of the restart dialog). AskRestart: the panel's
 // restart button; opens the restart dialog during a game (D39). CloseDialog: closes the dialog.
-enum class ButtonAction : std::uint8_t { BuyTower, StartRound, Restart, AskRestart, CloseDialog };
+// ShowHowToPlay / ShowBloonInfo: open page 1 / page 2 of the instructions window (the panel's "?"
+// button, and the window's Back / Next buttons, which replace the page shown) (D44).
+enum class ButtonAction : std::uint8_t {
+    BuyTower,
+    StartRound,
+    Restart,
+    AskRestart,
+    CloseDialog,
+    ShowHowToPlay,
+    ShowBloonInfo,
+};
 
 // A clickable rectangle centered on the entity's Position.
 // Sparse: about ten entities.

@@ -48,10 +48,12 @@ constexpr float SHOP_PRICE_DIGIT_HEIGHT = 32.0f;
 constexpr float SHOP_CARD_WIDTH = 198.0f;
 constexpr float SHOP_CARD_HEIGHT = 128.0f;
 
-// Top-right of the panel: the restart button (D39) above the start button, both right of the
-// HUD numbers. Restart asks for confirmation, so sitting near Start is safe (D42).
-constexpr Vec2 PANEL_RESTART_BUTTON_POSITION{1810.0f, 70.0f};
-constexpr float PANEL_RESTART_BUTTON_SIZE = 80.0f;
+// Top-right of the panel, right of the HUD numbers: the "?" button (D44) and the restart button
+// (D39) side by side, above the start button and exactly as wide together. Restart asks for
+// confirmation, so sitting near Start is safe (D42).
+constexpr Vec2 HELP_BUTTON_POSITION{1760.0f, 70.0f};
+constexpr Vec2 PANEL_RESTART_BUTTON_POSITION{1860.0f, 70.0f};
+constexpr float PANEL_RESTART_BUTTON_SIZE = 80.0f;   // also the "?" button's size
 constexpr Vec2 START_BUTTON_POSITION{1810.0f, 178.0f};
 constexpr float START_BUTTON_WIDTH = 180.0f;
 constexpr float START_BUTTON_HEIGHT = 76.0f;
@@ -67,6 +69,16 @@ constexpr Vec2 DIALOG_CONFIRM_POSITION{PLAY_AREA_CENTER_X - 150.0f, 610.0f};
 constexpr Vec2 DIALOG_CANCEL_POSITION{PLAY_AREA_CENTER_X + 150.0f, 610.0f};
 constexpr float DIALOG_BUTTON_WIDTH = 240.0f;
 constexpr float DIALOG_BUTTON_HEIGHT = 90.0f;
+// Instructions window (D44): two pages of the same size, on the play area like the restart dialog.
+// Play closes it; Next (page 1) and Back (page 2) switch pages.
+constexpr Vec2 INSTRUCTIONS_POSITION{PLAY_AREA_CENTER_X, 500.0f};
+constexpr float INSTRUCTIONS_WIDTH = 900.0f;
+constexpr float INSTRUCTIONS_HEIGHT = 780.0f;
+constexpr Vec2 INSTRUCTIONS_PLAY_POSITION{PLAY_AREA_CENTER_X, 800.0f};
+constexpr Vec2 INSTRUCTIONS_NEXT_POSITION{PLAY_AREA_CENTER_X + 290.0f, 800.0f};
+constexpr Vec2 INSTRUCTIONS_BACK_POSITION{PLAY_AREA_CENTER_X - 290.0f, 800.0f};
+constexpr float INSTRUCTIONS_PAGE_BUTTON_WIDTH = 200.0f;
+constexpr float INSTRUCTIONS_PAGE_BUTTON_HEIGHT = 80.0f;
 constexpr float WIDE_BUTTON_WIDTH = 300.0f;    // the end-screen restart button
 constexpr float WIDE_BUTTON_HEIGHT = 96.0f;
 

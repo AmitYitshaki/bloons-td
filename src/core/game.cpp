@@ -3,6 +3,7 @@
 #include "core/ecs.h"
 #include "core/physics.h"
 #include "entities/game_setup.h"
+#include "entities/ui_elements.h"
 #include "systems/input/button_system.h"
 #include "systems/input/input_system.h"
 #include "systems/input/placement_system.h"
@@ -78,6 +79,7 @@ bool Game::initialize(int windowWidth, int windowHeight, bool maximized)
     }
     initializeGameWorldServices();
     createNewGame();
+    createInstructionsDialog(InstructionsPage::HowToPlay);   // once per launch, not after a restart (D44)
     BLOONS_LOG_INFO("Game initialized");
     return true;
 }

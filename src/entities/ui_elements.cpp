@@ -39,10 +39,19 @@ bagel::Entity createShopCard(TowerKind towerKind, Vec2 buttonCenter)
     return card;
 }
 
+namespace {
+
+bagel::Entity createDialogDim()
+{
+    return createDecoration(TextureId::DialogDim, DIALOG_DIM_POSITION, PANEL_LEFT, static_cast<float>(LOGICAL_HEIGHT),
+                            DrawLayer::DialogDim);
+}
+
+} // namespace
+
 void createRestartDialog()
 {
-    const bagel::Entity dim = createDecoration(TextureId::DialogDim, DIALOG_DIM_POSITION, PANEL_LEFT,
-                                               static_cast<float>(LOGICAL_HEIGHT), DrawLayer::DialogDim);
+    const bagel::Entity dim = createDialogDim();
     const bagel::Entity box = createDecoration(TextureId::DialogRestart, DIALOG_POSITION, DIALOG_WIDTH,
                                                DIALOG_HEIGHT, DrawLayer::DialogBox);
     const bagel::Entity confirm =
@@ -54,6 +63,26 @@ void createRestartDialog()
                      DIALOG_BUTTON_WIDTH, DIALOG_BUTTON_HEIGHT, TextureId::DialogCancelButton,
                      DrawLayer::DialogButtons);
     for (const bagel::Entity element : {dim, box, confirm, cancel}) {
+        addTag<DialogElement>(element);
+    }
+}
+
+void createInstructionsDialog(InstructionsPage page)
+{
+    const bool howToPlay = page == InstructionsPage::HowToPlay;
+    const bagel::Entity dim = createDialogDim();
+    const bagel::Entity box =
+        createDecoration(howToPlay ? TextureId::DialogInstructions : TextureId::DialogBloons, INSTRUCTIONS_POSITION,
+                         INSTRUCTIONS_WIDTH, INSTRUCTIONS_HEIGHT, DrawLayer::DialogBox);
+    const bagel::Entity play =
+        createButton(ButtonAction::CloseDialog, TowerKind::DartMonkey, INSTRUCTIONS_PLAY_POSITION, DIALOG_BUTTON_WIDTH,
+                     DIALOG_BUTTON_HEIGHT, TextureId::DialogPlayButton, DrawLayer::DialogButtons);
+    const bagel::Entity switchPage =
+        createButton(howToPlay ? ButtonAction::ShowBloonInfo : ButtonAction::ShowHowToPlay, TowerKind::DartMonkey,
+                     howToPlay ? INSTRUCTIONS_NEXT_POSITION : INSTRUCTIONS_BACK_POSITION,
+                     INSTRUCTIONS_PAGE_BUTTON_WIDTH, INSTRUCTIONS_PAGE_BUTTON_HEIGHT,
+                     howToPlay ? TextureId::DialogNextButton : TextureId::DialogBackButton, DrawLayer::DialogButtons);
+    for (const bagel::Entity element : {dim, box, play, switchPage}) {
         addTag<DialogElement>(element);
     }
 }

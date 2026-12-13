@@ -518,6 +518,48 @@ void testShopCards()
     CHECK(visibleCards().size() == 1);
 }
 
+// Whether a dialog part with this texture exists (tells which page of a window is open).
+bool isShown(TextureId texture)
+{
+    bool found = false;
+    forEachEntity(maskOf<Sprite, DialogElement>(), [&](bagel::Entity entity) {
+        found = found || component<Sprite>(entity).texture == texture;
+    });
+    return found;
+}
+
+void testInstructionsDialog()
+{
+    std::printf("the \"?\" button opens the instructions; Next / Back switch pages; Play / Escape close (D44)\n");
+    newGame();
+    CHECK(!isDialogOpen());   // a restart does not show the instructions again
+    click({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(component<BuildMode>(player()).active);
+
+    click(HELP_BUTTON_POSITION);
+    CHECK(isShown(TextureId::DialogInstructions) && !isShown(TextureId::DialogBloons));
+    CHECK(countEntities(maskOf<DialogElement>()) == 4);
+    CHECK(!isSimulationRunning());
+    CHECK(!component<BuildMode>(player()).active);   // opening it leaves build mode
+
+    click(INSTRUCTIONS_NEXT_POSITION);
+    CHECK(isShown(TextureId::DialogBloons) && !isShown(TextureId::DialogInstructions));
+    CHECK(countEntities(maskOf<DialogElement>()) == 4);   // the first page is gone
+    click(HELP_BUTTON_POSITION);                          // the panel is locked behind the window
+    CHECK(isShown(TextureId::DialogBloons));
+    click(INSTRUCTIONS_BACK_POSITION);
+    CHECK(isShown(TextureId::DialogInstructions) && !isShown(TextureId::DialogBloons));
+
+    click(INSTRUCTIONS_PLAY_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(isSimulationRunning());
+
+    click(HELP_BUTTON_POSITION);
+    click(INSTRUCTIONS_NEXT_POSITION);
+    click({0.0f, 0.0f}, true);   // Escape closes either page
+    CHECK(!isDialogOpen());
+}
+
 int main()
 {
     initializeGameWorldServices();
@@ -541,6 +583,7 @@ int main()
     testRestartAfterGameOverDoesNotAsk();
     testOpeningTheDialogLeavesBuildMode();
     testShopCards();
+    testInstructionsDialog();
 
     std::printf(failures == 0 ? "ALL TESTS PASSED\n" : "%d CHECK(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;
