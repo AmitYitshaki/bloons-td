@@ -130,7 +130,7 @@ int main(int argc, char* argv[])
     frame();
     expect(countEntities(maskOf<Tower>()) == 1, "dart monkey placed by clicking");
 
-    // A bomb cannon next to the path. That leaves $100, so the monkey boat ($200) is refused.
+    // A bomb cannon next to the path. That leaves $50, so the monkey boat ($200) is refused.
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[1]);
     frame();
     pushClick(game, 150.0f, 90.0f);

@@ -357,6 +357,103 @@ void testRoundTenCrowd()
                 issuedEntityCount() - 1, averageMicroseconds, component<Lives>(player()).lives);
 }
 
+// Balance check (D45): a bot that plays like a reasonable player. It pays for its towers with the
+// money it earns, puts each one on the valid spot that covers the most path, buys in a fixed
+// order (cheap towers first, then fast ones) and buys during rounds too. It must win, but only
+// after losing many lives: if it wins easily, the game has become too easy; if it loses, too hard.
+std::vector<Vec2> pathSamples()
+{
+    std::vector<Vec2> samples;
+    for (float distance = 0.0f; distance < pathTotalLength(); distance += 8.0f) {
+        samples.push_back(pathPosition(makePathFollower(distance, 0.0f)));
+    }
+    return samples;
+}
+
+bool buyAtBestSpot(const std::vector<Vec2>& samples, TowerKind land, TowerKind water)
+{
+    int& money = component<Wallet>(player()).money;
+    if (money < towerDefinition(land).price) {
+        return false;
+    }
+    int bestCoverage = -1;
+    Vec2 bestSpot{};
+    TowerKind bestKind = land;
+    for (float y = 30.0f; y < PLAY_AREA_HEIGHT; y += 30.0f) {
+        for (float x = 30.0f; x < PLAY_AREA_WIDTH; x += 30.0f) {
+            for (const TowerKind kind : {land, water}) {
+                if (!PlacementSystem::isSpotValid(world(), kind, {x, y})) {
+                    continue;
+                }
+                const float range = towerDefinition(kind).rangePixels;
+                int coverage = 0;
+                for (const Vec2 sample : samples) {
+                    coverage += length(sample - Vec2{x, y}) <= range ? 1 : 0;
+                }
+                if (coverage > bestCoverage) {
+                    bestCoverage = coverage;
+                    bestSpot = {x, y};
+                    bestKind = kind;
+                }
+            }
+        }
+    }
+    if (bestCoverage < 0) {
+        return false;
+    }
+    createTower(world(), bestKind, bestSpot);
+    money -= towerDefinition(bestKind).price;
+    return true;
+}
+
+void testReasonablePlayerWinsNarrowly()
+{
+    std::printf("a reasonable player wins, but loses many lives (balance, D45)\n");
+    struct Purchase {
+        TowerKind land;
+        TowerKind water;
+    };
+    constexpr Purchase BUY_ORDER[] = {
+        {TowerKind::DartMonkey, TowerKind::MonkeyBoat},
+        {TowerKind::DartMonkey, TowerKind::MonkeyBoat},
+        {TowerKind::BombCannon, TowerKind::CannonBoat},
+        {TowerKind::DartMonkey, TowerKind::MonkeyBoat},
+        {TowerKind::BombCannon, TowerKind::CannonBoat},
+        {TowerKind::DartMonkeyFast, TowerKind::MonkeyBoatFast},
+        {TowerKind::BombCannonFast, TowerKind::CannonBoatFast},
+    };
+    constexpr int ORDER_LENGTH = static_cast<int>(std::size(BUY_ORDER));
+    newGame();
+    const std::vector<Vec2> samples = pathSamples();
+    int purchases = 0;
+    for (int steps = 0; steps < 60 * 60 * 40; ++steps) {
+        const Phase phase = component<RoundState>(level()).phase;
+        if (phase == Phase::Won || phase == Phase::Lost) {
+            break;
+        }
+        if (phase == Phase::Preparing || steps % 30 == 0) {
+            // After the list, alternate the two fast towers.
+            for (;;) {
+                const Purchase& next = BUY_ORDER[purchases < ORDER_LENGTH ? purchases
+                                                                          : ORDER_LENGTH - 2 + purchases % 2];
+                if (!buyAtBestSpot(samples, next.land, next.water)) {
+                    break;
+                }
+                ++purchases;
+            }
+        }
+        if (phase == Phase::Preparing) {
+            startRound();
+        }
+        step();
+    }
+    const int lives = component<Lives>(player()).lives;
+    std::printf("  %s with %d lives, %d towers\n",
+                component<RoundState>(level()).phase == Phase::Won ? "won" : "lost", lives, purchases);
+    CHECK(component<RoundState>(level()).phase == Phase::Won);
+    CHECK(lives <= START_LIVES / 2);   // before D45 it won with 125 lives
+}
+
 void testSparseDeletionKeepsOtherEntitiesIntact()
 {
     std::printf("destroying an entity keeps the Sparse components of the others intact\n");
@@ -576,6 +673,7 @@ int main()
     testRoundOneEconomy();
     testUndefendedGameIsLost();
     testFullGameStress();
+    testReasonablePlayerWinsNarrowly();
     testRoundTenCrowd();
     testSparseDeletionKeepsOtherEntitiesIntact();
     testRestartResetsEverything();

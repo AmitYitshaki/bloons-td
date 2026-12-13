@@ -57,16 +57,16 @@ struct TowerDefinition {
     TextureId texture;
 };
 
-// The fast version of a tower costs 3x and fires 2x as often (docs/game-design.md §4.1).
+// The fast version of a tower fires 2x as often. A fast monkey costs 3x; a fast cannon costs 2.25x (D46).
 constexpr TowerDefinition TOWERS[] = {
     /* DartMonkey     */ {Terrain::Land, 200, 255.0f, 0.80f, ProjectileKind::Dart, TextureId::TowerDartMonkey},
     /* DartMonkeyFast */ {Terrain::Land, 600, 255.0f, 0.40f, ProjectileKind::Dart, TextureId::TowerDartMonkeyFast},
-    /* BombCannon     */ {Terrain::Land, 350, 180.0f, 1.40f, ProjectileKind::Bomb, TextureId::TowerBombCannon},
-    /* BombCannonFast */ {Terrain::Land, 1050, 180.0f, 0.70f, ProjectileKind::Bomb, TextureId::TowerBombCannonFast},
+    /* BombCannon     */ {Terrain::Land, 400, 180.0f, 1.40f, ProjectileKind::Bomb, TextureId::TowerBombCannon},
+    /* BombCannonFast */ {Terrain::Land, 900,  180.0f, 0.70f, ProjectileKind::Bomb, TextureId::TowerBombCannonFast},
     /* MonkeyBoat     */ {Terrain::Water, 200, 255.0f, 0.80f, ProjectileKind::Dart, TextureId::TowerMonkeyBoat},
     /* MonkeyBoatFast */ {Terrain::Water, 600, 255.0f, 0.40f, ProjectileKind::Dart, TextureId::TowerMonkeyBoatFast},
-    /* CannonBoat     */ {Terrain::Water, 350, 180.0f, 1.40f, ProjectileKind::Bomb, TextureId::TowerCannonBoat},
-    /* CannonBoatFast */ {Terrain::Water, 1050, 180.0f, 0.70f, ProjectileKind::Bomb, TextureId::TowerCannonBoatFast},
+    /* CannonBoat     */ {Terrain::Water, 400, 180.0f, 1.40f, ProjectileKind::Bomb, TextureId::TowerCannonBoat},
+    /* CannonBoatFast */ {Terrain::Water, 900,  180.0f, 0.70f, ProjectileKind::Bomb, TextureId::TowerCannonBoatFast},
 };
 static_assert(std::size(TOWERS) == static_cast<std::size_t>(TowerKind::Count), "one row per TowerKind");
 
