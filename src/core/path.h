@@ -24,4 +24,9 @@ bool updatePathSegment(PathFollower& follower);
 // The point at follower.distance; the segment cache must be up to date.
 Vec2 pathPosition(const PathFollower& follower);
 
+// Where a projectile fired now from `origin` meets the bloon `target`, assuming the bloon keeps
+// its speed along the path. The meeting point is followed along the path, so it is right also
+// when the bloon turns a corner before the projectile arrives (docs/decisions.md D38).
+Vec2 predictInterceptPoint(const PathFollower& target, Vec2 origin, float projectileSpeedPixelsPerSecond);
+
 } // namespace bloons

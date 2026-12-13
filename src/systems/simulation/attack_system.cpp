@@ -1,6 +1,7 @@
 #include "systems/simulation/attack_system.h"
 
 #include "core/ecs.h"
+#include "core/path.h"
 #include "core/physics.h"
 #include "entities/projectile.h"
 
@@ -11,7 +12,7 @@ namespace bloons {
 void AttackSystem::update(float stepSeconds)
 {
     static const bagel::Mask towerMask = maskOf<Position, Tower, Cooldown, Target>();
-    static const bagel::Mask bloonMask = maskOf<Position, Bloon>();
+    static const bagel::Mask bloonMask = maskOf<Bloon, PathFollower>();
     const std::optional<b2WorldId> world = findPhysicsWorld();
     if (!world) {
         return;
@@ -28,10 +29,13 @@ void AttackSystem::update(float stepSeconds)
             return;
         }
         const TowerDefinition& definition = towerDefinition(component<Tower>(tower).kind);
-        const Position& from = component<Position>(tower);
-        const Position& to = component<Position>(bagel::Entity{targetId});
-        const Vec2 direction = normalized({to.x - from.x, to.y - from.y});
-        createProjectile(*world, definition.projectile, {from.x, from.y}, direction);
+        const Position& towerPosition = component<Position>(tower);
+        const Vec2 origin{towerPosition.x, towerPosition.y};   // a copy: createProjectile adds a Position
+        // Aim where the bloon will be when the projectile arrives, not where it is now (D38).
+        const Vec2 aimPoint =
+            predictInterceptPoint(component<PathFollower>(bagel::Entity{targetId}), origin,
+                                  projectileDefinition(definition.projectile).speedPixelsPerSecond);
+        createProjectile(*world, definition.projectile, origin, normalized(aimPoint - origin));
         cooldown.remainingSeconds = definition.cooldownSeconds;
     });
 }

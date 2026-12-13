@@ -49,4 +49,22 @@ Vec2 pathPosition(const PathFollower& follower)
     return start + (end - start) * along;
 }
 
+Vec2 predictInterceptPoint(const PathFollower& target, Vec2 origin, float projectileSpeedPixelsPerSecond)
+{
+    // Fixed-point refinement of the flight time: aim at a point, compute how long the projectile
+    // takes to get there, and move the point to where the bloon is after that time. Every bloon
+    // is slower than every projectile, so each round shrinks the error by speed ratio (at most
+    // 240 / 675, about a third); four rounds leave under 2% of the first guess's error.
+    constexpr int REFINEMENT_COUNT = 4;
+    Vec2 meetingPoint = pathPosition(target);
+    for (int refinement = 0; refinement < REFINEMENT_COUNT; ++refinement) {
+        const float flightSeconds = length(meetingPoint - origin) / projectileSpeedPixelsPerSecond;
+        PathFollower predicted = target;   // a copy: its segment cache is a valid starting point
+        predicted.distance += target.speedPixelsPerSecond * flightSeconds;
+        updatePathSegment(predicted);      // past the exit: pathPosition clamps to the last point
+        meetingPoint = pathPosition(predicted);
+    }
+    return meetingPoint;
+}
+
 } // namespace bloons

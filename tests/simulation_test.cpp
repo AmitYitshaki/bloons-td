@@ -174,6 +174,45 @@ void testDartPopsBloon()
     std::printf("  popped after %d steps\n", steps);
 }
 
+void testInterceptPoint()
+{
+    std::printf("the predicted meeting point is reached by bloon and projectile at the same time\n");
+    // A red bloon 100 px into the first (horizontal) segment, a tower 150 px below that segment.
+    const float bloonSpeed = layerDefinition(LayerKind::Red).speedPixelsPerSecond;
+    const float projectileSpeed = projectileDefinition(ProjectileKind::Bomb).speedPixelsPerSecond;
+    const PathFollower bloon = makePathFollower(100.0f, bloonSpeed);
+    const Vec2 origin = pathPosition(bloon) + Vec2{0.0f, 150.0f};
+    const Vec2 meeting = predictInterceptPoint(bloon, origin, projectileSpeed);
+
+    CHECK(near(meeting.y, PATH_POINTS[0].y));   // still on the first segment
+    const float bloonSeconds = (meeting.x - pathPosition(bloon).x) / bloonSpeed;
+    const float projectileSeconds = length(meeting - origin) / projectileSpeed;
+    CHECK(bloonSeconds > 0.0f);
+    CHECK(std::fabs(bloonSeconds - projectileSeconds) < 0.005f);
+}
+
+void testBombHitsCrossingBloon()
+{
+    std::printf("a bomb fired at a fast bloon crossing the edge of the range hits it (D38)\n");
+    // Aimed at where the bloon is when the shot leaves, the slow bomb arrives about 60 px behind
+    // the red bloon and misses; aimed at the predicted meeting point, it hits.
+    newGame();
+    createTower(world(), TowerKind::BombCannon, {150.0f, 10.0f});   // 170 px above the first segment
+    createBloon(world(), LayerKind::Red, 0.0f);
+    int shots = 0;
+    int previousProjectiles = 0;
+    for (int steps = 0; steps < 240 && countBloons() > 0; ++steps) {
+        step();
+        const int projectiles = countEntities(maskOf<Projectile>());
+        if (projectiles > previousProjectiles) {
+            ++shots;
+        }
+        previousProjectiles = projectiles;
+    }
+    CHECK(shots == 1);         // the bloon crosses the range in less than one cooldown
+    CHECK(countBloons() == 0);
+}
+
 void testBombSplash()
 {
     std::printf("one bomb pops several bunched bloons\n");
@@ -361,6 +400,8 @@ int main()
     testPopSplitsIntoChildren();
     testLeakCostsLives();
     testDartPopsBloon();
+    testInterceptPoint();
+    testBombHitsCrossingBloon();
     testBombSplash();
     testRoundOneEconomy();
     testUndefendedGameIsLost();

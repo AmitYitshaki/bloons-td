@@ -132,7 +132,7 @@ present()
 | 6 | SpawnSystem | ב־Active: יוצרת בלונים לפי `ROUNDS[round]`, קבוצה אחרי קבוצה |
 | 7 | PathMovementSystem | מקדמת `PathFollower`, מחשבת `Position`, ו־`ReachedExit` בסוף המסלול |
 | 8 | TargetingSystem 🧱 | `queryCircle` ברדיוס הטווח, ובחירת הבלון עם `distance` מקסימלי ← `Target` וסיבוב ה־Sprite |
-| 9 | AttackSystem | `Cooldown`. כשהמגדל מוכן ויש לו מטרה תקפה, יוצרת קליע לכיוון המטרה |
+| 9 | AttackSystem | `Cooldown`. כשהמגדל מוכן ויש לו מטרה תקפה, יוצרת קליע לכיוון נקודת המפגש עם המטרה (`predictInterceptPoint`, D38) |
 | 10 | PhysicsSystem 🧱 | בלונים ← `b2Body_SetTransform`, `b2World_Step(1/60, 4)`, קליעים ← `Position` |
 | 11 | CollisionSystem 🧱 | `b2World_GetSensorEvents`. חץ ← `Popped`. פצצה ← `queryCircle` ברדיוס הפיצוץ ← `Popped` ואפקט. הקליע ← `DestroyRequest` |
 | 12 | PopSystem | `Popped` ← +$1, ילדים לפי `LAYERS`, אפקט pop בצבע השכבה, `DestroyRequest` |
