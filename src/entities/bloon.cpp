@@ -24,6 +24,7 @@ bagel::Entity createBloon(b2WorldId world, LayerKind layer, float pathDistance)
 
     b2ShapeDef shapeDefinition = b2DefaultShapeDef();
     shapeDefinition.filter.categoryBits = PhysicsCategory::Bloon;
+    shapeDefinition.material.customColor = PhysicsDebugColor::Bloon;
     shapeDefinition.enableSensorEvents = true;   // lets projectile sensors detect the bloon
     const b2Circle circle{{0.0f, 0.0f}, definition.radiusPixels};
     b2CreateCircleShape(body, &shapeDefinition, &circle);

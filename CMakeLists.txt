@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# No C++20 modules are used. Turning the module scan off also avoids a GCC 15 failure
+# when the project path contains non-ASCII characters (docs/decisions.md D37).
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(BLOONS_BUILD_TESTS "Build the test executables in tests/" OFF)
 

@@ -1,4 +1,4 @@
-// RenderSystem (docs/architecture.md §5.2 #19).
+// RenderSystem (docs/architecture.md §5.2 #20).
 #pragma once
 
 namespace bloons {

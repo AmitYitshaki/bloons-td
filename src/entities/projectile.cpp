@@ -24,6 +24,7 @@ bagel::Entity createProjectile(b2WorldId world, ProjectileKind kind, Vec2 origin
     shapeDefinition.isSensor = true;
     shapeDefinition.enableSensorEvents = true;
     shapeDefinition.filter.categoryBits = PhysicsCategory::Projectile;
+    shapeDefinition.material.customColor = PhysicsDebugColor::Projectile;
     shapeDefinition.filter.maskBits = PhysicsCategory::Bloon;
     const b2Circle circle{{0.0f, 0.0f}, definition.radiusPixels};
     b2CreateCircleShape(body, &shapeDefinition, &circle);

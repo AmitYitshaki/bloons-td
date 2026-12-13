@@ -31,6 +31,7 @@ bagel::Entity createTower(b2WorldId world, TowerKind kind, Vec2 center)
 
     b2ShapeDef shapeDefinition = b2DefaultShapeDef();
     shapeDefinition.filter.categoryBits = PhysicsCategory::Tower;
+    shapeDefinition.material.customColor = PhysicsDebugColor::Tower;
     const b2Circle footprint{{0.0f, 0.0f}, TOWER_FOOTPRINT_RADIUS};
     b2CreateCircleShape(body, &shapeDefinition, &footprint);
 

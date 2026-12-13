@@ -1,4 +1,4 @@
-// RestartSystem (docs/architecture.md §5.2 #4).
+// RestartSystem (docs/architecture.md §5.2 #5).
 #pragma once
 
 namespace bloons {

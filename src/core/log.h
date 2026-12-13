@@ -4,9 +4,8 @@
 // step (docs/conventions.md §7).
 #pragma once
 
+#include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_log.h>
-
-#include <cstdio>
 
 #define BLOONS_LOG_INFO(...) SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, __VA_ARGS__)
 #define BLOONS_LOG_ERROR(...) SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, __VA_ARGS__)
@@ -34,7 +33,7 @@ public:
 private:
     static void writeMessage(void* userData, int category, SDL_LogPriority priority, const char* message);
 
-    std::FILE* _file = nullptr;
+    SDL_IOStream* _file = nullptr;
 };
 
 } // namespace bloons

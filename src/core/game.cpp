@@ -3,13 +3,16 @@
 #include "core/ecs.h"
 #include "core/physics.h"
 #include "entities/game_setup.h"
+#include "entities/ui_elements.h"
 #include "systems/input/button_system.h"
 #include "systems/input/input_system.h"
 #include "systems/input/placement_system.h"
 #include "systems/input/restart_system.h"
 #include "systems/input/round_start_system.h"
+#include "systems/input/shop_card_system.h"
 #include "systems/render/animation_system.h"
 #include "systems/render/hud_system.h"
+#include "systems/render/physics_debug_system.h"
 #include "systems/render/render_system.h"
 #include "systems/simulation/attack_system.h"
 #include "systems/simulation/cleanup_system.h"
@@ -37,8 +40,9 @@ void initializeGameWorldServices()
 bool isSimulationRunning()
 {
     static const bagel::Mask levelMask = maskOf<RoundState>();
+    static const bagel::Mask dialogMask = maskOf<DialogElement>();
     const std::optional<bagel::Entity> level = findFirstEntity(levelMask);
-    if (!level) {
+    if (!level || findFirstEntity(dialogMask)) {
         return false;
     }
     const Phase phase = component<RoundState>(*level).phase;
@@ -75,6 +79,7 @@ bool Game::initialize(int windowWidth, int windowHeight, bool maximized)
     }
     initializeGameWorldServices();
     createNewGame();
+    createInstructionsDialog(InstructionsPage::HowToPlay);   // once per launch, not after a restart (D44)
     BLOONS_LOG_INFO("Game initialized");
     return true;
 }
@@ -84,6 +89,7 @@ bool Game::runFrame(float frameSeconds)
     // Input phase: once per frame.
     const bool keepRunning = InputSystem::update(_sdl);
     ButtonSystem::update();
+    ShopCardSystem::update();
     PlacementSystem::update();
     RoundStartSystem::update();
     RestartSystem::update();
@@ -102,6 +108,7 @@ bool Game::runFrame(float frameSeconds)
     AnimationSystem::update(frameSeconds);
     RenderSystem::update(_sdl);
     HudSystem::update(_sdl);
+    PhysicsDebugSystem::update(_sdl);   // on top of everything, when turned on with F1
     return keepRunning;
 }
 

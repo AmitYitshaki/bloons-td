@@ -20,6 +20,7 @@ void createShop()
                          TextureId::ShopButton, DrawLayer::PanelWidgets);
             createDecoration(towerDefinition(kind).texture, center + Vec2{0.0f, SHOP_ICON_OFFSET_Y}, SHOP_ICON_SIZE,
                              SHOP_ICON_SIZE, DrawLayer::PanelIcons);
+            createShopCard(kind, center);
         }
     }
 }
@@ -45,12 +46,17 @@ void createNewGame()
     createCursor();
     createHud();
     createShop();
-    createButton(ButtonAction::StartRound, TowerKind::DartMonkey, START_BUTTON_POSITION, WIDE_BUTTON_WIDTH,
-                 WIDE_BUTTON_HEIGHT, TextureId::StartButton, DrawLayer::PanelWidgets);
+    createButton(ButtonAction::StartRound, TowerKind::DartMonkey, START_BUTTON_POSITION, START_BUTTON_WIDTH,
+                 START_BUTTON_HEIGHT, TextureId::StartButton, DrawLayer::PanelWidgets);
     const bagel::Entity restart =
         createButton(ButtonAction::Restart, TowerKind::DartMonkey, RESTART_BUTTON_POSITION, WIDE_BUTTON_WIDTH,
                      WIDE_BUTTON_HEIGHT, TextureId::RestartButton, DrawLayer::Overlay);
     component<Sprite>(restart).visible = false;   // shown by ButtonSystem when the game ends
+    createButton(ButtonAction::AskRestart, TowerKind::DartMonkey, PANEL_RESTART_BUTTON_POSITION,
+                 PANEL_RESTART_BUTTON_SIZE, PANEL_RESTART_BUTTON_SIZE, TextureId::RestartIcon,
+                 DrawLayer::PanelWidgets);
+    createButton(ButtonAction::ShowHowToPlay, TowerKind::DartMonkey, HELP_BUTTON_POSITION, PANEL_RESTART_BUTTON_SIZE,
+                 PANEL_RESTART_BUTTON_SIZE, TextureId::HelpIcon, DrawLayer::PanelWidgets);
 }
 
 } // namespace bloons

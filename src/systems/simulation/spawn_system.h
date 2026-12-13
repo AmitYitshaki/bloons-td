@@ -1,4 +1,4 @@
-// SpawnSystem (docs/architecture.md §5.2 #6).
+// SpawnSystem (docs/architecture.md §5.2 #7).
 #pragma once
 
 namespace bloons {

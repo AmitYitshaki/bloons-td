@@ -4,7 +4,8 @@ The placeholders let the game run before the AI-generated art exists. They reuse
 assignment-2 mock-up (bloons-sdl-poc/res) where one exists, resized to the sizes of the asset guide,
 and draw the rest (map, panel, buttons, digits, boats, fast-tower variants, banners) with Pillow.
 
-The map is drawn from the same path and lake coordinates as src/data/map.h; keep the two in sync.
+The map is drawn from the same path, lake, forest and obstacle coordinates as src/data/map.h; keep
+the two in sync.
 
 Usage:
     python tools/make_placeholder_assets.py <mock-up res folder> <output assets folder> <TTF font>
@@ -26,9 +27,19 @@ PATH_POINTS = [(-40, 180), (300, 180), (300, 520), (120, 520), (120, 880), (520,
 PATH_WIDTH = 90
 LAKES = [((150, 350), 60, 60), ((880, 490), 70, 70), ((1130, 560), 70, 230)]   # octagons: center, rx, ry
 FORESTS = [(175, 600, 330, 825), (700, 40, 950, 250)]                         # rectangles: l, t, r, b
+DECORATIONS = [("bush", 463, 180), ("rock", 44, 729), ("bush", 181, 1025), ("rock", 473, 151),   # OBSTACLES
+               ("bush", 613, 846), ("bush", 1387, 156), ("bush", 1377, 838), ("rock", 447, 1014),
+               ("bush", 422, 709), ("rock", 1329, 1023), ("rock", 407, 631), ("bush", 396, 71),
+               ("bush", 378, 82), ("rock", 216, 58)]
 # ---------------------------------------------------------------------------------------------------
 
 OUTLINE = (40, 30, 20, 255)
+
+# --- Copied from src/data/sprites.h (frame sizes of the buttons) ----------------------------------
+SHOP_BUTTON_SIZE = (210, 185)
+START_BUTTON_SIZE = (180, 76)
+END_RESTART_BUTTON_SIZE = (300, 96)
+# ---------------------------------------------------------------------------------------------------
 
 
 def octagon(center, radius_x, radius_y):
@@ -38,15 +49,6 @@ def octagon(center, radius_x, radius_y):
 
 def resized(image, size):
     return image.resize(size, Image.LANCZOS)
-
-
-def distance_to_segment(point, a, b):
-    ax, ay = a
-    bx, by = b
-    px, py = point
-    dx, dy = bx - ax, by - ay
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
 def make_map(out):
@@ -79,24 +81,12 @@ def make_map(out):
                 draw.ellipse([x - r, y - r, x + r, y + r], fill=rng.choice([(34, 100, 40, 255), (46, 120, 48, 255)]),
                              outline=OUTLINE, width=2)
 
-    def far_from_everything(x, y, margin):
-        if any(distance_to_segment((x, y), a, b) < PATH_WIDTH / 2 + margin for a, b in zip(PATH_POINTS, PATH_POINTS[1:])):
-            return False
-        if any(l - margin < x < r + margin and t - margin < y < b + margin for l, t, r, b in FORESTS):
-            return False
-        return all(math.hypot((x - c[0]) / (rx + margin), (y - c[1]) / (ry + margin)) > 1 for c, rx, ry in LAKES)
-
-    placed = 0
-    while placed < 14:   # bushes and rocks (decoration only, D16)
-        x, y = rng.randrange(40, width - 40), rng.randrange(40, height - 40)
-        if not far_from_everything(x, y, 30):
-            continue
-        if rng.random() < 0.6:
+    for kind, x, y in DECORATIONS:   # bushes and rocks: towers may not overlap them (D41)
+        if kind == "bush":
             for dx, dy, r in ((0, 0, 22), (-16, 8, 16), (16, 8, 16)):
                 draw.ellipse([x + dx - r, y + dy - r, x + dx + r, y + dy + r], fill=(46, 120, 40, 255), outline=OUTLINE, width=2)
         else:
             draw.ellipse([x - 18, y - 12, x + 18, y + 12], fill=(150, 150, 150, 255), outline=OUTLINE, width=2)
-        placed += 1
     image.save(out / "maps" / "map_meadow.png")
 
 
@@ -109,6 +99,39 @@ def rounded_panel(size, fill, border, radius=18, border_width=6):
     return image
 
 
+def wide_sheet(size, colors, icon):
+    """A two-frame button sheet (normal, pressed/disabled); `icon(draw, width, height)` draws on each frame."""
+    width, height = size
+    sheet = Image.new("RGBA", (2 * width, height), (0, 0, 0, 0))
+    for frame, (fill, border) in enumerate(colors):
+        button = rounded_panel(size, fill, border, radius=height // 4)
+        icon(ImageDraw.Draw(button), width, height)
+        sheet.paste(button, (frame * width, 0), button)
+    return sheet
+
+
+def play_icon(draw, width, height):
+    x, y, scale = width / 2, height / 2, height / 96
+    draw.polygon([(x - 20 * scale, y - 24 * scale), (x - 20 * scale, y + 24 * scale), (x + 26 * scale, y)],
+                 fill=(255, 255, 255, 255), outline=OUTLINE)
+
+
+def restart_icon(draw, width, height):
+    x = width / 2
+    draw.arc([x - 24, 22, x + 24, 70], start=40, end=320, fill=(255, 255, 255, 255), width=8)
+    draw.polygon([(x + 20, 22), (x + 32, 44), (x + 8, 42)], fill=(255, 255, 255, 255))
+
+
+def make_buttons(ui):
+    """The shop button, the start button (panel) and the end-screen restart button, at the sizes of sprites.h."""
+    rounded_panel(SHOP_BUTTON_SIZE, (226, 196, 140, 255), (90, 60, 34, 255)).save(ui / "ui_shop_button.png")
+    wide_sheet(START_BUTTON_SIZE, [((76, 175, 80, 255), (27, 94, 32, 255)), ((56, 120, 60, 255), (27, 70, 32, 255))],
+               play_icon).save(ui / "ui_start_sheet.png")
+    wide_sheet(END_RESTART_BUTTON_SIZE,
+               [((245, 140, 40, 255), (150, 70, 10, 255)), ((200, 110, 30, 255), (120, 55, 10, 255))],
+               restart_icon).save(ui / "ui_restart_sheet.png")
+
+
 def make_ui(out, poc, font_path):
     ui = out / "ui"
     panel = Image.new("RGBA", (480, 1080), (120, 82, 48, 255))
@@ -118,27 +141,7 @@ def make_ui(out, poc, font_path):
     draw.rectangle([0, 0, 7, 1079], fill=(70, 46, 26, 255))
     panel.save(ui / "ui_panel.png")
 
-    rounded_panel((200, 150), (226, 196, 140, 255), (90, 60, 34, 255)).save(ui / "ui_shop_button.png")
-
-    def wide_sheet(colors, icon):
-        sheet = Image.new("RGBA", (600, 96), (0, 0, 0, 0))
-        for frame, (fill, border) in enumerate(colors):
-            button = rounded_panel((300, 96), fill, border, radius=24)
-            icon(ImageDraw.Draw(button))
-            sheet.paste(button, (frame * 300, 0), button)
-        return sheet
-
-    def play_icon(draw):
-        draw.polygon([(130, 24), (130, 72), (176, 48)], fill=(255, 255, 255, 255), outline=OUTLINE)
-
-    def restart_icon(draw):
-        draw.arc([126, 22, 174, 70], start=40, end=320, fill=(255, 255, 255, 255), width=8)
-        draw.polygon([(170, 22), (182, 44), (158, 42)], fill=(255, 255, 255, 255))
-
-    wide_sheet([((76, 175, 80, 255), (27, 94, 32, 255)), ((56, 120, 60, 255), (27, 70, 32, 255))],
-               play_icon).save(ui / "ui_start_sheet.png")
-    wide_sheet([((245, 140, 40, 255), (150, 70, 10, 255)), ((200, 110, 30, 255), (120, 55, 10, 255))],
-               restart_icon).save(ui / "ui_restart_sheet.png")
+    make_buttons(ui)
 
     resized(Image.open(poc / "icon_coin.png").convert("RGBA"), (48, 48)).save(ui / "ui_icon_coin.png")
     resized(Image.open(poc / "icon_heart.png").convert("RGBA"), (48, 48)).save(ui / "ui_icon_heart.png")

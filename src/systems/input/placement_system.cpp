@@ -35,7 +35,9 @@ bool PlacementSystem::isSpotValid(b2WorldId world, TowerKind kind, Vec2 center)
     if (!insidePlayArea) {
         return false;
     }
-    if (overlapsAny(world, center, radius, PhysicsCategory::Path | PhysicsCategory::Tower | PhysicsCategory::Forest)) {
+    constexpr std::uint64_t blockingCategories = PhysicsCategory::Path | PhysicsCategory::Tower |
+                                                  PhysicsCategory::Forest | PhysicsCategory::Obstacle;
+    if (overlapsAny(world, center, radius, blockingCategories)) {
         return false;
     }
     if (towerDefinition(kind).terrain == Terrain::Land) {

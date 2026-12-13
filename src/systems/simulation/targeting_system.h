@@ -1,4 +1,4 @@
-// TargetingSystem (docs/architecture.md §5.2 #8).
+// TargetingSystem (docs/architecture.md §5.2 #9).
 #pragma once
 
 namespace bloons {

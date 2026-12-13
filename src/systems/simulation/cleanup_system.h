@@ -1,4 +1,4 @@
-// CleanupSystem (docs/architecture.md §5.2 #17).
+// CleanupSystem (docs/architecture.md §5.2 #18).
 #pragma once
 
 namespace bloons {

@@ -1,4 +1,4 @@
-// AnimationSystem (docs/architecture.md §5.2 #18).
+// AnimationSystem (docs/architecture.md §5.2 #19).
 #pragma once
 
 namespace bloons {

@@ -33,7 +33,8 @@ struct Pointer {
     float y = 0.0f;
     bool leftPressed = false;
     bool rightPressed = false;
-    bool cancelPressed = false;   // Escape key
+    bool cancelPressed = false;        // Escape key
+    bool debugTogglePressed = false;   // F1: physics debug view on / off (D40)
 };
 
 } // namespace bloons

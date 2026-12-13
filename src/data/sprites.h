@@ -34,6 +34,18 @@ enum class TextureId : std::uint8_t {
     Bomb,
     EffectPop,
     EffectExplosion,
+    RestartIcon,
+    DialogDim,
+    DialogRestart,
+    DialogConfirmButton,
+    DialogCancelButton,
+    TowerCards,
+    HelpIcon,
+    DialogInstructions,
+    DialogBloons,
+    DialogPlayButton,
+    DialogNextButton,
+    DialogBackButton,
     Count
 };
 
@@ -47,8 +59,8 @@ struct TextureDefinition {
 constexpr TextureDefinition TEXTURES[] = {
     /* Map                 */ {"maps/map_meadow.png", 1, 1440, 1080},
     /* Panel               */ {"ui/ui_panel.png", 1, 480, 1080},
-    /* ShopButton          */ {"ui/ui_shop_button.png", 1, 200, 150},
-    /* StartButton         */ {"ui/ui_start_sheet.png", 2, 300, 96},
+    /* ShopButton          */ {"ui/ui_shop_button.png", 1, 210, 185},
+    /* StartButton         */ {"ui/ui_start_sheet.png", 2, 180, 76},
     /* RestartButton       */ {"ui/ui_restart_sheet.png", 2, 300, 96},
     /* IconCoin            */ {"ui/ui_icon_coin.png", 1, 48, 48},
     /* IconHeart           */ {"ui/ui_icon_heart.png", 1, 48, 48},
@@ -70,6 +82,18 @@ constexpr TextureDefinition TEXTURES[] = {
     /* Bomb                */ {"sprites/projectile_bomb.png", 1, 48, 48},
     /* EffectPop           */ {"sprites/fx_pop_sheet.png", 6, 144, 144},
     /* EffectExplosion     */ {"sprites/fx_explosion_sheet.png", 6, 224, 224},
+    /* RestartIcon         */ {"ui/ui_restart_icon.png", 1, 80, 80},
+    /* DialogDim           */ {"ui/ui_dialog_dim.png", 1, 16, 16},
+    /* DialogRestart       */ {"ui/ui_dialog_restart.png", 1, 760, 380},
+    /* DialogConfirmButton */ {"ui/ui_dialog_confirm.png", 1, 240, 90},
+    /* DialogCancelButton  */ {"ui/ui_dialog_cancel.png", 1, 240, 90},
+    /* TowerCards          */ {"ui/ui_tower_cards_sheet.png", 8, 198, 128},  // frame = TowerKind
+    /* HelpIcon            */ {"ui/ui_help_icon.png", 1, 80, 80},
+    /* DialogInstructions  */ {"ui/ui_dialog_instructions.png", 1, 900, 780},
+    /* DialogBloons        */ {"ui/ui_dialog_bloons.png", 1, 900, 780},
+    /* DialogPlayButton    */ {"ui/ui_dialog_play.png", 1, 240, 90},
+    /* DialogNextButton    */ {"ui/ui_dialog_next.png", 1, 200, 80},
+    /* DialogBackButton    */ {"ui/ui_dialog_back.png", 1, 200, 80},
 };
 static_assert(std::size(TEXTURES) == static_cast<std::size_t>(TextureId::Count), "one row per TextureId");
 

@@ -1,4 +1,4 @@
-// LifetimeSystem (docs/architecture.md §5.2 #14).
+// LifetimeSystem (docs/architecture.md §5.2 #15).
 #pragma once
 
 namespace bloons {

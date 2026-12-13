@@ -23,7 +23,22 @@ constexpr std::uint64_t Tower = 1u << 2;
 constexpr std::uint64_t Path = 1u << 3;
 constexpr std::uint64_t Water = 1u << 4;
 constexpr std::uint64_t Forest = 1u << 5;
+constexpr std::uint64_t Obstacle = 1u << 6;   // bushes and rocks (D41)
 } // namespace PhysicsCategory
+
+// Color of each category in the physics debug view (PhysicsDebugSystem, D40). Factories store it
+// in the shape's material (customColor), so Box2D's own debug draw tells the categories apart.
+// The colors contrast with the map art on purpose: the view exists to show where the drawn map
+// and the shapes disagree. 0 means "no custom color" to Box2D, so none of these may be black.
+namespace PhysicsDebugColor {
+constexpr std::uint32_t Bloon = b2_colorRed;
+constexpr std::uint32_t Projectile = b2_colorWhite;
+constexpr std::uint32_t Tower = b2_colorLime;
+constexpr std::uint32_t Path = b2_colorMagenta;
+constexpr std::uint32_t Water = b2_colorCyan;
+constexpr std::uint32_t Forest = b2_colorOrange;
+constexpr std::uint32_t Obstacle = b2_colorYellow;
+} // namespace PhysicsDebugColor
 
 // Pixels per Box2D "meter". The game works in pixels, so Box2D's internal tolerances are scaled
 // with b2SetLengthUnitsPerMeter (about the size of a bloon).

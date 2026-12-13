@@ -8,12 +8,15 @@
 #include "core/physics.h"
 #include "data/map.h"
 #include "data/rounds.h"
+#include "data/ui.h"
 #include "entities/bloon.h"
 #include "entities/game_setup.h"
 #include "entities/tower.h"
+#include "systems/input/button_system.h"
 #include "systems/input/placement_system.h"
 #include "systems/input/restart_system.h"
 #include "systems/input/round_start_system.h"
+#include "systems/input/shop_card_system.h"
 #include "systems/simulation/cleanup_system.h"
 #include "systems/simulation/leak_system.h"
 #include "systems/simulation/path_movement_system.h"
@@ -22,6 +25,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 using namespace bloons;
 
@@ -120,6 +124,11 @@ void testPlacementRules()
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {660.0f, 120.0f}));       // touches forest
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {20.0f, 700.0f}));        // off screen
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {1430.0f, 600.0f}));      // under panel
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {463.0f, 180.0f}));       // on a bush
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::BombCannon, {463.0f, 120.0f}));       // grazes it
+    CHECK(PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {463.0f, 247.0f}));        // clear
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {44.0f, 729.0f}));        // on a rock
+    CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {44.0f, 785.0f}));        // grazes it
 
     createTower(physics, TowerKind::DartMonkey, {620.0f, 120.0f});
     CHECK(!PlacementSystem::isSpotValid(physics, TowerKind::DartMonkey, {620.0f, 170.0f}));       // overlaps
@@ -172,6 +181,45 @@ void testDartPopsBloon()
     CHECK(component<Wallet>(player()).money == moneyBefore + POP_REWARD);
     CHECK(component<Lives>(player()).lives == START_LIVES);
     std::printf("  popped after %d steps\n", steps);
+}
+
+void testInterceptPoint()
+{
+    std::printf("the predicted meeting point is reached by bloon and projectile at the same time\n");
+    // A red bloon 100 px into the first (horizontal) segment, a tower 150 px below that segment.
+    const float bloonSpeed = layerDefinition(LayerKind::Red).speedPixelsPerSecond;
+    const float projectileSpeed = projectileDefinition(ProjectileKind::Bomb).speedPixelsPerSecond;
+    const PathFollower bloon = makePathFollower(100.0f, bloonSpeed);
+    const Vec2 origin = pathPosition(bloon) + Vec2{0.0f, 150.0f};
+    const Vec2 meeting = predictInterceptPoint(bloon, origin, projectileSpeed);
+
+    CHECK(near(meeting.y, PATH_POINTS[0].y));   // still on the first segment
+    const float bloonSeconds = (meeting.x - pathPosition(bloon).x) / bloonSpeed;
+    const float projectileSeconds = length(meeting - origin) / projectileSpeed;
+    CHECK(bloonSeconds > 0.0f);
+    CHECK(std::fabs(bloonSeconds - projectileSeconds) < 0.005f);
+}
+
+void testBombHitsCrossingBloon()
+{
+    std::printf("a bomb fired at a fast bloon crossing the edge of the range hits it (D38)\n");
+    // Aimed at where the bloon is when the shot leaves, the slow bomb arrives about 60 px behind
+    // the red bloon and misses; aimed at the predicted meeting point, it hits.
+    newGame();
+    createTower(world(), TowerKind::BombCannon, {150.0f, 10.0f});   // 170 px above the first segment
+    createBloon(world(), LayerKind::Red, 0.0f);
+    int shots = 0;
+    int previousProjectiles = 0;
+    for (int steps = 0; steps < 240 && countBloons() > 0; ++steps) {
+        step();
+        const int projectiles = countEntities(maskOf<Projectile>());
+        if (projectiles > previousProjectiles) {
+            ++shots;
+        }
+        previousProjectiles = projectiles;
+    }
+    CHECK(shots == 1);         // the bloon crosses the range in less than one cooldown
+    CHECK(countBloons() == 0);
 }
 
 void testBombSplash()
@@ -309,6 +357,103 @@ void testRoundTenCrowd()
                 issuedEntityCount() - 1, averageMicroseconds, component<Lives>(player()).lives);
 }
 
+// Balance check (D45): a bot that plays like a reasonable player. It pays for its towers with the
+// money it earns, puts each one on the valid spot that covers the most path, buys in a fixed
+// order (cheap towers first, then fast ones) and buys during rounds too. It must win, but only
+// after losing many lives: if it wins easily, the game has become too easy; if it loses, too hard.
+std::vector<Vec2> pathSamples()
+{
+    std::vector<Vec2> samples;
+    for (float distance = 0.0f; distance < pathTotalLength(); distance += 8.0f) {
+        samples.push_back(pathPosition(makePathFollower(distance, 0.0f)));
+    }
+    return samples;
+}
+
+bool buyAtBestSpot(const std::vector<Vec2>& samples, TowerKind land, TowerKind water)
+{
+    int& money = component<Wallet>(player()).money;
+    if (money < towerDefinition(land).price) {
+        return false;
+    }
+    int bestCoverage = -1;
+    Vec2 bestSpot{};
+    TowerKind bestKind = land;
+    for (float y = 30.0f; y < PLAY_AREA_HEIGHT; y += 30.0f) {
+        for (float x = 30.0f; x < PLAY_AREA_WIDTH; x += 30.0f) {
+            for (const TowerKind kind : {land, water}) {
+                if (!PlacementSystem::isSpotValid(world(), kind, {x, y})) {
+                    continue;
+                }
+                const float range = towerDefinition(kind).rangePixels;
+                int coverage = 0;
+                for (const Vec2 sample : samples) {
+                    coverage += length(sample - Vec2{x, y}) <= range ? 1 : 0;
+                }
+                if (coverage > bestCoverage) {
+                    bestCoverage = coverage;
+                    bestSpot = {x, y};
+                    bestKind = kind;
+                }
+            }
+        }
+    }
+    if (bestCoverage < 0) {
+        return false;
+    }
+    createTower(world(), bestKind, bestSpot);
+    money -= towerDefinition(bestKind).price;
+    return true;
+}
+
+void testReasonablePlayerWinsNarrowly()
+{
+    std::printf("a reasonable player wins, but loses many lives (balance, D45)\n");
+    struct Purchase {
+        TowerKind land;
+        TowerKind water;
+    };
+    constexpr Purchase BUY_ORDER[] = {
+        {TowerKind::DartMonkey, TowerKind::MonkeyBoat},
+        {TowerKind::DartMonkey, TowerKind::MonkeyBoat},
+        {TowerKind::BombCannon, TowerKind::CannonBoat},
+        {TowerKind::DartMonkey, TowerKind::MonkeyBoat},
+        {TowerKind::BombCannon, TowerKind::CannonBoat},
+        {TowerKind::DartMonkeyFast, TowerKind::MonkeyBoatFast},
+        {TowerKind::BombCannonFast, TowerKind::CannonBoatFast},
+    };
+    constexpr int ORDER_LENGTH = static_cast<int>(std::size(BUY_ORDER));
+    newGame();
+    const std::vector<Vec2> samples = pathSamples();
+    int purchases = 0;
+    for (int steps = 0; steps < 60 * 60 * 40; ++steps) {
+        const Phase phase = component<RoundState>(level()).phase;
+        if (phase == Phase::Won || phase == Phase::Lost) {
+            break;
+        }
+        if (phase == Phase::Preparing || steps % 30 == 0) {
+            // After the list, alternate the two fast towers.
+            for (;;) {
+                const Purchase& next = BUY_ORDER[purchases < ORDER_LENGTH ? purchases
+                                                                          : ORDER_LENGTH - 2 + purchases % 2];
+                if (!buyAtBestSpot(samples, next.land, next.water)) {
+                    break;
+                }
+                ++purchases;
+            }
+        }
+        if (phase == Phase::Preparing) {
+            startRound();
+        }
+        step();
+    }
+    const int lives = component<Lives>(player()).lives;
+    std::printf("  %s with %d lives, %d towers\n",
+                component<RoundState>(level()).phase == Phase::Won ? "won" : "lost", lives, purchases);
+    CHECK(component<RoundState>(level()).phase == Phase::Won);
+    CHECK(lives <= START_LIVES / 2);   // before D45 it won with 125 lives
+}
+
 void testSparseDeletionKeepsOtherEntitiesIntact()
 {
     std::printf("destroying an entity keeps the Sparse components of the others intact\n");
@@ -351,6 +496,176 @@ void testRestartResetsEverything()
 
 } // namespace
 
+// One frame of the input phase with a left click (or Escape) at a logical position, through the
+// real systems, in the same order as Game::runFrame.
+void click(Vec2 at, bool escape = false)
+{
+    Pointer& pointer = component<Pointer>(*findFirstEntity(maskOf<Pointer>()));
+    pointer = Pointer{at.x, at.y, !escape, false, escape};
+    ButtonSystem::update();
+    ShopCardSystem::update();
+    PlacementSystem::update();
+    RestartSystem::update();
+    CleanupSystem::update();
+    component<Pointer>(*findFirstEntity(maskOf<Pointer>())) = Pointer{at.x, at.y, false, false, false};
+}
+
+// One frame of the input phase with the pointer at a logical position and no click.
+void hover(Vec2 at)
+{
+    component<Pointer>(*findFirstEntity(maskOf<Pointer>())) = Pointer{at.x, at.y, false, false, false};
+    ButtonSystem::update();
+    ShopCardSystem::update();
+}
+
+bool isDialogOpen() { return findFirstEntity(maskOf<DialogElement>()).has_value(); }
+
+void testRestartDialog()
+{
+    std::printf("the panel's restart button asks first, pauses the game; Cancel / Escape close it (D39)\n");
+    newGame();
+    startRound();
+    step(120);
+    const int bloonsBefore = countBloons();
+    CHECK(bloonsBefore > 0);
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    CHECK(isDialogOpen());
+    CHECK(!isSimulationRunning());
+    CHECK(countBloons() == bloonsBefore);   // nothing was restarted yet
+
+    click({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});   // the shop is locked behind the dialog
+    CHECK(!component<BuildMode>(player()).active);
+    click(START_BUTTON_POSITION);
+    CHECK(isDialogOpen());
+
+    click(DIALOG_CANCEL_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(isSimulationRunning());
+    CHECK(countBloons() == bloonsBefore);   // the game goes on where it was
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    click({0.0f, 0.0f}, true);              // Escape
+    CHECK(!isDialogOpen());
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    click(DIALOG_CONFIRM_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(countBloons() == 0);
+    CHECK(component<RoundState>(level()).round == 0);
+    CHECK(component<RoundState>(level()).phase == Phase::Preparing);
+    CHECK(component<Wallet>(player()).money == START_MONEY);
+    CHECK(countEntities(maskOf<RoundState>()) == 1);
+}
+
+std::vector<TowerKind> visibleCards();
+
+void testEndScreenDisablesThePanel()
+{
+    std::printf("on the end screen only its Restart button works; the panel is greyed out (D47)\n");
+    newGame();
+    component<RoundState>(level()).phase = Phase::Lost;
+    hover({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(visibleCards().empty());
+    click(PANEL_RESTART_BUTTON_POSITION);
+    click(HELP_BUTTON_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(component<RoundState>(level()).phase == Phase::Lost);
+    forEachEntity(maskOf<Sprite, Button>(), [](bagel::Entity button) {
+        const bool isEndRestart = component<Button>(button).action == ButtonAction::Restart;
+        CHECK(isEndRestart || component<Sprite>(button).tintRgba == TINT_DISABLED);
+    });
+}
+
+void testOpeningTheDialogLeavesBuildMode()
+{
+    std::printf("opening the restart dialog leaves build mode\n");
+    newGame();
+    click({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(component<BuildMode>(player()).active);
+    click(PANEL_RESTART_BUTTON_POSITION);
+    CHECK(!component<BuildMode>(player()).active);
+    CHECK(countEntities(maskOf<Preview>()) == 0);
+    click(DIALOG_CANCEL_POSITION);
+}
+
+// The tower kinds whose shop card is visible.
+std::vector<TowerKind> visibleCards()
+{
+    std::vector<TowerKind> kinds;
+    forEachEntity(maskOf<Sprite, ShopCard>(), [&](bagel::Entity card) {
+        if (component<Sprite>(card).visible) {
+            kinds.push_back(component<ShopCard>(card).towerKind);
+        }
+    });
+    return kinds;
+}
+
+void testShopCards()
+{
+    std::printf("hovering a shop button shows only its card; leaving it or opening a dialog hides it (D43)\n");
+    newGame();
+    CHECK(countEntities(maskOf<ShopCard>()) == static_cast<int>(TowerKind::Count));
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 2; ++column) {
+            hover({SHOP_COLUMN_X[column] + SHOP_BUTTON_WIDTH * 0.45f, SHOP_ROW_Y[row] + SHOP_BUTTON_HEIGHT * 0.45f});
+            const std::vector<TowerKind> shown = visibleCards();
+            CHECK(shown.size() == 1 && shown[0] == SHOP_LAYOUT[row][column]);
+        }
+    }
+    hover({400.0f, 400.0f});   // over the map
+    CHECK(visibleCards().empty());
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    hover({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(visibleCards().empty());   // the shop is inactive behind the dialog
+    click(DIALOG_CANCEL_POSITION);
+    hover({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(visibleCards().size() == 1);
+}
+
+// Whether a dialog part with this texture exists (tells which page of a window is open).
+bool isShown(TextureId texture)
+{
+    bool found = false;
+    forEachEntity(maskOf<Sprite, DialogElement>(), [&](bagel::Entity entity) {
+        found = found || component<Sprite>(entity).texture == texture;
+    });
+    return found;
+}
+
+void testInstructionsDialog()
+{
+    std::printf("the \"?\" button opens the instructions; Next / Back switch pages; Play / Escape close (D44)\n");
+    newGame();
+    CHECK(!isDialogOpen());   // a restart does not show the instructions again
+    click({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(component<BuildMode>(player()).active);
+
+    click(HELP_BUTTON_POSITION);
+    CHECK(isShown(TextureId::DialogInstructions) && !isShown(TextureId::DialogBloons));
+    CHECK(countEntities(maskOf<DialogElement>()) == 4);
+    CHECK(!isSimulationRunning());
+    CHECK(!component<BuildMode>(player()).active);   // opening it leaves build mode
+
+    click(INSTRUCTIONS_NEXT_POSITION);
+    CHECK(isShown(TextureId::DialogBloons) && !isShown(TextureId::DialogInstructions));
+    CHECK(countEntities(maskOf<DialogElement>()) == 4);   // the first page is gone
+    click(HELP_BUTTON_POSITION);                          // the panel is locked behind the window
+    CHECK(isShown(TextureId::DialogBloons));
+    click(INSTRUCTIONS_BACK_POSITION);
+    CHECK(isShown(TextureId::DialogInstructions) && !isShown(TextureId::DialogBloons));
+
+    click(INSTRUCTIONS_PLAY_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(isSimulationRunning());
+
+    click(HELP_BUTTON_POSITION);
+    click(INSTRUCTIONS_NEXT_POSITION);
+    click({0.0f, 0.0f}, true);   // Escape closes either page
+    CHECK(!isDialogOpen());
+}
+
 int main()
 {
     initializeGameWorldServices();
@@ -361,13 +676,21 @@ int main()
     testPopSplitsIntoChildren();
     testLeakCostsLives();
     testDartPopsBloon();
+    testInterceptPoint();
+    testBombHitsCrossingBloon();
     testBombSplash();
     testRoundOneEconomy();
     testUndefendedGameIsLost();
     testFullGameStress();
+    testReasonablePlayerWinsNarrowly();
     testRoundTenCrowd();
     testSparseDeletionKeepsOtherEntitiesIntact();
     testRestartResetsEverything();
+    testRestartDialog();
+    testEndScreenDisablesThePanel();
+    testOpeningTheDialogLeavesBuildMode();
+    testShopCards();
+    testInstructionsDialog();
 
     std::printf(failures == 0 ? "ALL TESTS PASSED\n" : "%d CHECK(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;

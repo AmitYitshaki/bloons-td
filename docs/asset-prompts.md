@@ -1,7 +1,7 @@
 # פרומפטים ל־assets — מה לבקש מכלי ה־AI
 
 > המסמך משלים את [`assets-guide.md`](assets-guide.md), שמגדיר את המוסכמות (גדלים, שמות, כיוון, שקיפות). כאן יש **פרומפט מוכן לכל asset**, בשלושה חלקים:
-> - **A. חובה (25):** כל מה שהמשחק טוען היום. כרגע כולם זמניים.
+> - **A. חובה (25):** כל מה שהמשחק טוען היום. בהגשה נשארה הגרפיקה הנוכחית (D48), והפרומפטים מוכנים להחלפה עתידית.
 > - **B. שיפורים:** לא חובה, אבל ייפו את המשחק. כל אחד דורש שינוי קוד קטן, שמפורט לידו.
 > - **C. לעתיד:** לא נחוצים לדמו. מוכנים למקרה שנרחיב את המשחק.
 >
@@ -110,12 +110,13 @@ Original design, bright cartoon style with thick dark-brown outlines, strict top
   Keep their outline simple and roughly round/octagonal, as in the layout.
 - Forests: the attached layout has TWO dense forest areas (clusters of dark-green tree crowns,
   top-down). Keep them exactly where they are and the same size: towers cannot be built there.
-- Decorations: a few bushes, rocks and flower patches, ONLY on grass and at least a path-width
-  away from the path, the lakes and the forests. Keep the remaining grass areas open next to the
-  path for building towers.
+- Decorations: keep the bushes and rocks of the attached layout exactly where they are and about
+  the same size (towers cannot be built on them). Do not add other bushes or rocks; flat flower
+  patches are fine, ONLY on grass and away from the path, the lakes and the forests. Keep the
+  remaining grass areas open next to the path for building towers.
 - No balloons, no towers, no UI, no text.
 ```
-**Checklist:** המסלול רציף ובאותו מקום · שלושת מקווי המים ושני היערות במקום ובאותו גודל · אין קישוט על המסלול, במים או ביערות · יש שטחי דשא פנויים ליד המסלול.
+**Checklist:** המסלול רציף ובאותו מקום · שלושת מקווי המים ושני היערות במקום ובאותו גודל · אין קישוט על המסלול, במים או ביערות · השיחים והסלעים במקום של ה־layout (בודקים עם F1 מול `OBSTACLES`) · יש שטחי דשא פנויים ליד המסלול.
 
 **תיאור ה־layout במילים** (גיבוי, אם הכלי לא מקבל תמונה). קואורדינטות באחוזים, מהפינה השמאלית העליונה (D33, `game-design.md` §2.1):
 - **המסלול** (רוחב כ־6% מרוחב התמונה): נכנס בשפה השמאלית ב־17% גובה, ואז:
@@ -153,11 +154,11 @@ no knots or strong details in the middle. No text, no icons.
 ```
 
 #### A3 — `ui/ui_shop_button.png` · מסגרת כפתור חנות
-| גודל | 200×150 · יחס 4:3 · `fit ... ui/ui_shop_button.png` · זמני |
+| גודל | 210×185 (D42) · יחס ≈ 8:7 · `fit ... ui/ui_shop_button.png` · זמני |
 |---|---|
 
 ```text
-Single UI button background, 4:3, transparent background. Original design, cartoon game UI style,
+Single UI button background, nearly square (8:7), transparent background. Original design, cartoon game UI style,
 thick dark-brown outline.
 A rounded rectangle made of light polished wood (or light parchment) with a darker wooden frame
 about 6% of the width, slight bevel and a soft highlight along the top edge.
@@ -166,7 +167,7 @@ No text, no icon.
 ```
 
 #### A4 — `ui/ui_start_sheet.png` · כפתור התחלת סיבוב (2 frames)
-| גודל | 2 × 300×96 · יחס frame ≈ 3:1 · דרך ב' · `sheet ui/ui_start_sheet.png f0.png f1.png` · זמני |
+| גודל | 2 × 180×76 (D42) · יחס frame ≈ 2.4:1 · דרך ב' · `sheet ui/ui_start_sheet.png f0.png f1.png` · זמני |
 |---|---|
 
 - **frame 0** = רגיל.
@@ -394,7 +395,7 @@ frames 4-5: grey smoke puffs drifting outward and fading; frame 5 nearly invisib
 | # | קובץ | גודל | למה | שינוי קוד נדרש | סטטוס |
 |---|---|---|---|---|---|
 | B1 | `sprites/fx_shadow.png` | 96×48 | צל רך מתחת לבלונים ולמגדלים, נותן עומק | RenderSystem מציירת צל לכל Sprite בשכבות Bloons ו־Towers (או שדה `hasShadow` ב־Sprite) | לא התחיל |
-| B2 | `ui/ui_shop_button_sheet.png` | 3 × 200×150 | רגיל / hover / נבחר | Pointer שומר hover, ו־ButtonSystem בוחרת frame | לא התחיל |
+| B2 | `ui/ui_shop_button_sheet.png` | 3 × 210×185 | רגיל / hover / נבחר | Pointer שומר hover, ו־ButtonSystem בוחרת frame | לא התחיל |
 | B3 | `ui/ui_hud_plate.png` | 260×64 | לוחית רקע למספרי ה־HUD | 3 ישויות Decoration ב־`createHud` | לא התחיל |
 | B4 | `ui/ui_title_plaque.png` | 440×120 | שלט עם שם המשחק בראש הפאנל (טקסט מ־`asset_tool.py text`) | Decoration אחת, והזזת ה־HUD למטה ב־`data/ui.h` | לא התחיל |
 | B5 | `sprites/fx_leak_sheet.png` | 6 × 160×160 | הבזק אדום כשבלון בורח | `createEffect(Leak)` ב־LeakSystem | לא התחיל |

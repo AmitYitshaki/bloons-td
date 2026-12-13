@@ -42,6 +42,16 @@ void pushClick(const Game& game, float x, float y, Uint8 button = SDL_BUTTON_LEF
     SDL_PushEvent(&event);
 }
 
+void pushKey(const Game& game, SDL_Keycode key)
+{
+    SDL_Event event{};
+    event.type = SDL_EVENT_KEY_DOWN;
+    event.key.windowID = SDL_GetWindowID(game.sdl().window());
+    event.key.key = key;
+    event.key.down = true;
+    SDL_PushEvent(&event);
+}
+
 int countEntities(bagel::Mask mask)
 {
     int count = 0;
@@ -86,8 +96,26 @@ int main(int argc, char* argv[])
         }
     };
 
+    // The instructions window opens with the game (D44): page 1, Next to page 2, then Play.
     frame(2);
+    shot("00a_instructions");
+    expect(countEntities(maskOf<DialogElement>()) == 4, "the instructions open at launch");
+    pushClick(game, INSTRUCTIONS_NEXT_POSITION.x, INSTRUCTIONS_NEXT_POSITION.y);
+    frame(2);
+    shot("00b_instructions_bloons");
+    expect(countEntities(maskOf<DialogElement>()) == 4, "Next replaces the page");
+    pushClick(game, INSTRUCTIONS_PLAY_POSITION.x, INSTRUCTIONS_PLAY_POSITION.y);
+    frame(2);
+    expect(countEntities(maskOf<DialogElement>()) == 0, "Play closes the instructions");
     shot("01_start");
+
+    // Hovering a shop button shows its explanation card over the icon (D43).
+    pushMouseMove(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[1]);
+    frame();
+    shot("01b_shop_card");
+    expect(countEntities(maskOf<ShopCard>()) == 8, "one card per tower");
+    pushMouseMove(game, 700.0f, 460.0f);
+    frame();
 
     // Buy a dart monkey and hover over a valid spot, then over the path.
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[0]);
@@ -102,7 +130,7 @@ int main(int argc, char* argv[])
     frame();
     expect(countEntities(maskOf<Tower>()) == 1, "dart monkey placed by clicking");
 
-    // A bomb cannon next to the path. That leaves $100, so the monkey boat ($200) is refused.
+    // A bomb cannon next to the path. That leaves $50, so the monkey boat ($200) is refused.
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[1]);
     frame();
     pushClick(game, 150.0f, 90.0f);
@@ -128,6 +156,16 @@ int main(int argc, char* argv[])
     frame(240);
     shot("05_round1_action");
 
+    // The panel's restart button asks first; Cancel returns to the running round (D39).
+    pushClick(game, PANEL_RESTART_BUTTON_POSITION.x, PANEL_RESTART_BUTTON_POSITION.y);
+    frame(2);
+    shot("05b_restart_dialog");
+    expect(countEntities(maskOf<DialogElement>()) == 4, "the restart button opens the dialog");
+    pushClick(game, DIALOG_CANCEL_POSITION.x, DIALOG_CANCEL_POSITION.y);
+    frame();
+    expect(countEntities(maskOf<DialogElement>()) == 0, "Cancel closes the dialog");
+    expect(component<RoundState>(level).phase == Phase::Active, "Cancel keeps the round running");
+
     // Jump ahead: round 9, with money for a fast tower set, to show many bloons at once.
     component<RoundState>(level).phase = Phase::Preparing;
     component<RoundState>(level).round = 8;
@@ -135,7 +173,7 @@ int main(int argc, char* argv[])
     component<Wallet>(player).money = 5000;
     pushClick(game, SHOP_COLUMN_X[1], SHOP_ROW_Y[1]);
     frame();
-    pushClick(game, 410.0f, 700.0f);   // beside the bay forest
+    pushClick(game, 400.0f, 790.0f);   // beside the bay forest, clear of the bush and the rock
     frame();
     pushClick(game, SHOP_COLUMN_X[1], SHOP_ROW_Y[3]);
     frame();
@@ -149,6 +187,15 @@ int main(int argc, char* argv[])
     pushClick(game, START_BUTTON_POSITION.x, START_BUTTON_POSITION.y);
     frame(600);
     shot("06_round9_crowd");
+
+    // F1 shows the physics debug view over the crowd, and hides it again (D40).
+    pushKey(game, SDLK_F1);
+    frame();
+    shot("06b_physics_debug");
+    expect(countEntities(maskOf<PhysicsDebugView>()) == 1, "F1 turns the physics debug view on");
+    pushKey(game, SDLK_F1);
+    frame();
+    expect(countEntities(maskOf<PhysicsDebugView>()) == 0, "F1 again turns it off");
 
     // Force a defeat to see the end screen, then restart from it.
     component<Lives>(player).lives = 0;

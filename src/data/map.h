@@ -72,4 +72,34 @@ constexpr PolygonArea FORESTS[] = {
 };
 constexpr int FOREST_COUNT = static_cast<int>(std::size(FORESTS));
 
+// A small obstacle drawn on the map, a bush or a rock: towers may not overlap it (D41). Each is a
+// horizontal capsule (a line from axisStart to axisEnd, widened by radius) that covers the drawing.
+struct ObstacleArea {
+    Vec2 axisStart;
+    Vec2 axisEnd;
+    float radius;
+};
+
+// A bush is drawn as three overlapping circles, about 66 x 46 px around `center`.
+constexpr ObstacleArea bushArea(Vec2 center)
+{
+    return {{center.x - 11.0f, center.y + 1.0f}, {center.x + 11.0f, center.y + 1.0f}, 22.0f};
+}
+
+// A rock is drawn as a 36 x 24 px ellipse around `center`.
+constexpr ObstacleArea rockArea(Vec2 center)
+{
+    return {{center.x - 6.0f, center.y}, {center.x + 6.0f, center.y}, 12.0f};
+}
+
+// Bushes and rocks, in the order the map art draws them (tools/make_placeholder_assets.py draws
+// the map from this same list: keep the two in sync).
+constexpr ObstacleArea OBSTACLES[] = {
+    bushArea({463.0f, 180.0f}),  rockArea({44.0f, 729.0f}),   bushArea({181.0f, 1025.0f}),
+    rockArea({473.0f, 151.0f}),  bushArea({613.0f, 846.0f}),  bushArea({1387.0f, 156.0f}),
+    bushArea({1377.0f, 838.0f}), rockArea({447.0f, 1014.0f}), bushArea({422.0f, 709.0f}),
+    rockArea({1329.0f, 1023.0f}), rockArea({407.0f, 631.0f}), bushArea({396.0f, 71.0f}),
+    bushArea({378.0f, 82.0f}),   rockArea({216.0f, 58.0f}),
+};
+
 } // namespace bloons

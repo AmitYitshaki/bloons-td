@@ -13,7 +13,7 @@ constexpr int START_MONEY = 650;
 constexpr int START_LIVES = 200;
 
 // Bonus paid when round `completedRound` (1-based) ends.
-constexpr int roundBonus(int completedRound) { return 100 + 20 * completedRound; }
+constexpr int roundBonus(int completedRound) { return 90 + 15 * completedRound; }
 
 struct SpawnGroup {
     LayerKind layer;
@@ -34,11 +34,16 @@ constexpr RoundDefinition ROUNDS[] = {
     /*  3 */ {{{LayerKind::Blue, 15, 0.6f}, {LayerKind::Red, 10, 0.4f}}, 2},
     /*  4 */ {{{LayerKind::Blue, 20, 0.5f}, {LayerKind::Yellow, 6, 1.0f}}, 2},
     /*  5 */ {{{LayerKind::Yellow, 15, 0.7f}, {LayerKind::Black, 2, 2.0f}}, 2},
-    /*  6 */ {{{LayerKind::Yellow, 25, 0.5f}, {LayerKind::Black, 4, 1.5f}}, 2},
-    /*  7 */ {{{LayerKind::Black, 8, 1.2f}, {LayerKind::Yellow, 20, 0.4f}}, 2},
-    /*  8 */ {{{LayerKind::White, 1, 1.0f}, {LayerKind::Black, 10, 1.0f}}, 2},
-    /*  9 */ {{{LayerKind::White, 3, 3.0f}, {LayerKind::Black, 12, 0.8f}}, 2},
-    /* 10 */ {{{LayerKind::White, 6, 2.5f}, {LayerKind::Black, 15, 0.7f}, {LayerKind::Yellow, 30, 0.3f}}, 3},
+    /*  6 */ {{{LayerKind::Yellow, 30, 0.45f}, {LayerKind::Black, 5, 1.3f}}, 2},
+    /*  7 */ {{{LayerKind::Black, 10, 1.0f}, {LayerKind::Yellow, 30, 0.3f}}, 2},
+    /*  8 */ {{{LayerKind::White, 2, 2.5f}, {LayerKind::Black, 14, 0.8f}}, 2},
+    /*  9 */ {{{LayerKind::White, 6, 1.2f}, {LayerKind::Black, 22, 0.45f}, {LayerKind::Yellow, 35, 0.2f}}, 3},
+    // Round 10 is the big final wave, ending in a rush of whites (D45).
+    /* 10 */ {{{LayerKind::White, 15, 0.7f},
+               {LayerKind::Black, 35, 0.3f},
+               {LayerKind::Yellow, 60, 0.12f},
+               {LayerKind::White, 14, 0.3f}},
+              4},
 };
 constexpr int ROUND_COUNT = static_cast<int>(std::size(ROUNDS));
 
@@ -68,6 +73,6 @@ constexpr bool roundsAreValid()
 }
 static_assert(roundsAreValid(), "every round needs 1..MAX_GROUPS_PER_ROUND non-empty groups");
 static_assert(ROUND_COUNT == 10, "the demo level has ten rounds");
-static_assert(roundLayerCount(ROUNDS[9]) == 975, "docs/game-design.md §6.3 lists 975 layers in round 10");
+static_assert(roundLayerCount(ROUNDS[9]) == 3500, "docs/game-design.md §6.3 lists 3500 layers in round 10");
 
 } // namespace bloons

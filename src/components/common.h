@@ -26,7 +26,11 @@ enum class DrawLayer : std::uint8_t {
     PanelBackground = 70,
     PanelWidgets = 80,
     PanelIcons = 90,
+    PanelCards = 95,       // a shop button's explanation card, over its icon (D43)
     Overlay = 100,
+    DialogDim = 110,       // the open dialog darkens everything below it (D39)
+    DialogBox = 120,
+    DialogButtons = 130,
 };
 
 // What to draw for the entity: one frame of a texture, centered on Position, scaled to

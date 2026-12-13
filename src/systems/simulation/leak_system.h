@@ -1,4 +1,4 @@
-// LeakSystem (docs/architecture.md §5.2 #13, docs/game-design.md §3.3).
+// LeakSystem (docs/architecture.md §5.2 #14, docs/game-design.md §3.3).
 #pragma once
 
 namespace bloons {
