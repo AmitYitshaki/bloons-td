@@ -42,11 +42,11 @@ using AllComponents = ComponentList<
     // player and cursor
     Wallet, Lives, BuildMode, Pointer,
     // level
-    RoundState, Spawner, PhysicsWorld, StartRoundRequest, RestartRequest,
+    RoundState, Spawner, PhysicsWorld, StartRoundRequest, RestartRequest, PhysicsDebugView,
     // ui
     Button, Preview, DialogElement>;
 
-static_assert(AllComponents::count == 26, "component count changed: update docs/architecture.md §4");
+static_assert(AllComponents::count == 27, "component count changed: update docs/architecture.md §4");
 static_assert(AllComponents::count <= bagel::MaxComponents, "the engine supports at most MaxComponents types");
 static_assert(AllComponents::allTriviallyCopyable,
               "components must be trivially copyable: the engine stores them with malloc/realloc");
@@ -84,4 +84,5 @@ template <> struct StoreType<bloons::ReachedExit> { using Type = TaggedStore<blo
 template <> struct StoreType<bloons::StartRoundRequest> { using Type = TaggedStore<bloons::StartRoundRequest>; };
 template <> struct StoreType<bloons::RestartRequest> { using Type = TaggedStore<bloons::RestartRequest>; };
 template <> struct StoreType<bloons::DialogElement> { using Type = TaggedStore<bloons::DialogElement>; };
+template <> struct StoreType<bloons::PhysicsDebugView> { using Type = TaggedStore<bloons::PhysicsDebugView>; };
 } // namespace bagel

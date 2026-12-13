@@ -36,4 +36,8 @@ struct StartRoundRequest {};
 // Tag (request): the player pressed "play again". Consumed by RestartSystem.
 struct RestartRequest {};
 
+// Tag: the physics debug view is on (F1, PhysicsDebugSystem, D40). It lives on the Level, so a
+// restart turns the view off along with everything else.
+struct PhysicsDebugView {};
+
 } // namespace bloons

@@ -28,6 +28,7 @@ void createStaticTerrain(b2WorldId world, bagel::Entity level)
     // The path band: one capsule per segment, as wide as the drawn path.
     b2ShapeDef pathShape = b2DefaultShapeDef();
     pathShape.filter.categoryBits = PhysicsCategory::Path;
+    pathShape.material.customColor = PhysicsDebugColor::Path;
     for (int segment = 0; segment + 1 < PATH_POINT_COUNT; ++segment) {
         const b2Capsule capsule{toBox2D(PATH_POINTS[segment]), toBox2D(PATH_POINTS[segment + 1]), PATH_WIDTH / 2.0f};
         b2CreateCapsuleShape(terrain, &pathShape, &capsule);
@@ -36,11 +37,13 @@ void createStaticTerrain(b2WorldId world, bagel::Entity level)
     // Lakes (water towers only) and forests (no towers): convex polygons.
     b2ShapeDef waterShape = b2DefaultShapeDef();
     waterShape.filter.categoryBits = PhysicsCategory::Water;
+    waterShape.material.customColor = PhysicsDebugColor::Water;
     for (const PolygonArea& lake : LAKES) {
         addPolygon(terrain, waterShape, lake);
     }
     b2ShapeDef forestShape = b2DefaultShapeDef();
     forestShape.filter.categoryBits = PhysicsCategory::Forest;
+    forestShape.material.customColor = PhysicsDebugColor::Forest;
     for (const PolygonArea& forest : FORESTS) {
         addPolygon(terrain, forestShape, forest);
     }

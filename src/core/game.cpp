@@ -10,6 +10,7 @@
 #include "systems/input/round_start_system.h"
 #include "systems/render/animation_system.h"
 #include "systems/render/hud_system.h"
+#include "systems/render/physics_debug_system.h"
 #include "systems/render/render_system.h"
 #include "systems/simulation/attack_system.h"
 #include "systems/simulation/cleanup_system.h"
@@ -103,6 +104,7 @@ bool Game::runFrame(float frameSeconds)
     AnimationSystem::update(frameSeconds);
     RenderSystem::update(_sdl);
     HudSystem::update(_sdl);
+    PhysicsDebugSystem::update(_sdl);   // on top of everything, when turned on with F1
     return keepRunning;
 }
 

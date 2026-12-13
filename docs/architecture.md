@@ -63,7 +63,7 @@
 
 **Decoration** נוספה תוך כדי המימוש (D31). פאנל הצד, האייקונים ואייקוני החנות הם תמונות סטטיות. במקום מערכת או רכיב מיוחד, הם ישויות עם Position ו־Sprite בלבד, ו־RenderSystem מציירת אותם כמו כל דבר אחר.
 
-## 4. רכיבים (26 מתוך `MaxComponents = 35`)
+## 4. רכיבים (27 מתוך `MaxComponents = 35`)
 כלל האחסון (D20): **D**ense לרכיבים של ישויות רבות (בלונים, קליעים, אפקטים), **S**parse לשאר, **T**ag לרכיב בלי שדות. מערכות ופונקציות יצירה כוללות **רק** את `components/components.h` (D30).
 
 | קובץ | רכיב | שדות | אחסון | כותבים | קוראים |
@@ -85,12 +85,13 @@
 | player.h | `Wallet` | `money` | S | Pop, Placement, RoundEnd | Button, Placement, Hud |
 | | `Lives` | `lives` | S | Leak | GameEnd, Hud |
 | | `BuildMode` | `active, towerKind` | S | Button, Placement | Placement |
-| | `Pointer` | `x, y, leftPressed, rightPressed, cancelPressed` ("pressed" = רק בפריים של הלחיצה) | S | Input | Button, Placement |
+| | `Pointer` | `x, y, leftPressed, rightPressed, cancelPressed, debugTogglePressed` ("pressed" = רק בפריים של הלחיצה) | S | Input | Button, Placement, PhysicsDebug |
 | level.h | `RoundState` | `round, Phase phase` | S | RoundStart, RoundEnd, GameEnd | Game loop, Spawn, Button, Placement, Hud |
 | | `Spawner` | `groupIndex, spawnedInGroup, secondsToNext, finished` | S | Spawn, RoundStart | RoundEnd |
 | | `PhysicsWorld` | `b2WorldId id` | S | createLevel | כל מי שקורא ל־Box2D, Cleanup |
 | | `StartRoundRequest` | – | T | Button | RoundStart |
 | | `RestartRequest` | – | T | Button | Restart |
+| | `PhysicsDebugView` | – (תצוגת ה־debug דולקת) | T | PhysicsDebug | PhysicsDebug |
 | ui.h | `Button` | `ButtonAction action, towerKind, width, height` | S | יצירה | Button, Hud (מחירים) |
 | | `Preview` | `towerKind, valid` | S | Placement | Render (עיגול טווח) |
 | | `DialogElement` | – (חלק מהחלון הפתוח) | T | יצירה, Button (סגירה) | Button, Game loop (השהיה) |
@@ -99,7 +100,7 @@
 
 **ids וזיכרון (D36):** המנוע ממחזר ids, ולכן ה־id הגבוה ביותר קרוב לשיא הישויות החיות (בבדיקת העומס: 310). המערכים של המנוע גדלים לפי הצורך (`DynamicBag::ensure`, `realloc`). לכן reference לרכיב לא נשמר מעבר ליצירת ישות שמוסיפה רכיב מאותו סוג (`conventions.md` §4.13).
 
-## 5. מערכות (20) ולולאת המשחק
+## 5. מערכות (21) ולולאת המשחק
 
 ### 5.1 הלולאה (`core/game.cpp`)
 ```
@@ -110,11 +111,11 @@ runFrame(frameSeconds):
     while accumulator >= 1/60:
         if phase is Preparing or Active: runSimulationStep(1/60)     // D28
         accumulator -= 1/60
-    AnimationSystem, RenderSystem, HudSystem
+    AnimationSystem, RenderSystem, HudSystem, PhysicsDebugSystem
 present()
 ```
 - **`runSimulationStep`** היא פונקציה חופשית וציבורית. הבדיקות מריצות את הסימולציה דרכה, בלי חלון.
-- **מערכות שצריכות את SDL** (Input, Render, Hud) מקבלות את `SdlContext` כפרמטר. אין renderer גלובלי (D29).
+- **מערכות שצריכות את SDL** (Input, Render, Hud, PhysicsDebug) מקבלות את `SdlContext` כפרמטר. אין renderer גלובלי (D29).
 
 ### 5.2 סדר הריצה
 🧱 = קוראת ל־Box2D.
@@ -150,6 +151,7 @@ present()
 | 18 | AnimationSystem | `frame = elapsed / secondsPerFrame`, נעצר ב־frame האחרון |
 | 19 | RenderSystem | ניקוי המסך, ומעבר אחד על הישויות לכל `DrawLayer`. עיגול הטווח של ה־Preview מצויר אחרי שכבת המגדלים |
 | 20 | HudSystem | כסף, חיים, סיבוב X/10, מחירי החנות (באדום כשאין מספיק כסף), ובאנר ניצחון או הפסד |
+| 21 | PhysicsDebugSystem 🧱 | F1 מדליק ומכבה את `PhysicsDebugView`. כשהוא דולק: `b2World_Draw` עם callbacks של SDL, וכל צורה בצבע של הקטגוריה שלה (D40) |
 
 **הערות לסדר:**
 - **Collision רצה מיד אחרי Physics,** כי אירועי ה־sensor תקפים רק עד הצעד הבא.

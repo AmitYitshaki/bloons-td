@@ -42,6 +42,16 @@ void pushClick(const Game& game, float x, float y, Uint8 button = SDL_BUTTON_LEF
     SDL_PushEvent(&event);
 }
 
+void pushKey(const Game& game, SDL_Keycode key)
+{
+    SDL_Event event{};
+    event.type = SDL_EVENT_KEY_DOWN;
+    event.key.windowID = SDL_GetWindowID(game.sdl().window());
+    event.key.key = key;
+    event.key.down = true;
+    SDL_PushEvent(&event);
+}
+
 int countEntities(bagel::Mask mask)
 {
     int count = 0;
@@ -159,6 +169,15 @@ int main(int argc, char* argv[])
     pushClick(game, START_BUTTON_POSITION.x, START_BUTTON_POSITION.y);
     frame(600);
     shot("06_round9_crowd");
+
+    // F1 shows the physics debug view over the crowd, and hides it again (D40).
+    pushKey(game, SDLK_F1);
+    frame();
+    shot("06b_physics_debug");
+    expect(countEntities(maskOf<PhysicsDebugView>()) == 1, "F1 turns the physics debug view on");
+    pushKey(game, SDLK_F1);
+    frame();
+    expect(countEntities(maskOf<PhysicsDebugView>()) == 0, "F1 again turns it off");
 
     // Force a defeat to see the end screen, then restart from it.
     component<Lives>(player).lives = 0;

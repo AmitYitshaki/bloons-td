@@ -18,6 +18,7 @@ bool InputSystem::update(const SdlContext& sdl)
     pointer.leftPressed = false;
     pointer.rightPressed = false;
     pointer.cancelPressed = false;
+    pointer.debugTogglePressed = false;
 
     bool keepRunning = true;
     SDL_Event event;
@@ -44,6 +45,8 @@ bool InputSystem::update(const SdlContext& sdl)
         case SDL_EVENT_KEY_DOWN:
             if (event.key.key == SDLK_ESCAPE) {
                 pointer.cancelPressed = true;
+            } else if (event.key.key == SDLK_F1 && !event.key.repeat) {   // held key: toggle once
+                pointer.debugTogglePressed = true;
             }
             break;
         default:
