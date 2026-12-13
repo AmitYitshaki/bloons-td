@@ -558,14 +558,23 @@ void testRestartDialog()
     CHECK(countEntities(maskOf<RoundState>()) == 1);
 }
 
-void testRestartAfterGameOverDoesNotAsk()
+std::vector<TowerKind> visibleCards();
+
+void testEndScreenDisablesThePanel()
 {
-    std::printf("after the game has ended, the panel's restart button restarts at once\n");
+    std::printf("on the end screen only its Restart button works; the panel is greyed out (D47)\n");
     newGame();
     component<RoundState>(level()).phase = Phase::Lost;
+    hover({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(visibleCards().empty());
     click(PANEL_RESTART_BUTTON_POSITION);
+    click(HELP_BUTTON_POSITION);
     CHECK(!isDialogOpen());
-    CHECK(component<RoundState>(level()).phase == Phase::Preparing);
+    CHECK(component<RoundState>(level()).phase == Phase::Lost);
+    forEachEntity(maskOf<Sprite, Button>(), [](bagel::Entity button) {
+        const bool isEndRestart = component<Button>(button).action == ButtonAction::Restart;
+        CHECK(isEndRestart || component<Sprite>(button).tintRgba == TINT_DISABLED);
+    });
 }
 
 void testOpeningTheDialogLeavesBuildMode()
@@ -678,7 +687,7 @@ int main()
     testSparseDeletionKeepsOtherEntitiesIntact();
     testRestartResetsEverything();
     testRestartDialog();
-    testRestartAfterGameOverDoesNotAsk();
+    testEndScreenDisablesThePanel();
     testOpeningTheDialogLeavesBuildMode();
     testShopCards();
     testInstructionsDialog();

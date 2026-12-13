@@ -9,12 +9,12 @@ namespace bloons {
 //   StartRound  -> StartRoundRequest on the Level (only while Preparing); grey otherwise.
 //   Restart     -> RestartRequest on the Level. The end-screen button is shown only after
 //                  Won / Lost; the restart dialog's confirm button whenever the dialog is open.
-//   AskRestart  -> opens the restart dialog (and leaves build mode); after Won / Lost it restarts
-//                  at once, since there is no progress to lose (D39).
+//   AskRestart  -> opens the restart dialog (and leaves build mode) (D39).
 //   CloseDialog -> destroys the dialog (DestroyRequest on every DialogElement); so does Escape.
 //   ShowHowToPlay / ShowBloonInfo -> opens page 1 / page 2 of the instructions window (the "?"
 //                  button; Next / Back replace the open page) and leaves build mode (D44).
 // While a dialog is open it is modal: every button outside it is grey and ignores clicks.
+// After Won / Lost only the end-screen Restart works; every other button is grey (D47).
 //   Entities: Buttons (Position, Sprite, Button), Cursor (Pointer), Player (Wallet, BuildMode),
 //             Level (RoundState), dialog parts (DialogElement)
 //   Writes:   Sprite (tint, visible, frame), BuildMode, StartRoundRequest, RestartRequest,

@@ -70,7 +70,8 @@ void ButtonSystem::update()
         case ButtonAction::CloseDialog:
         case ButtonAction::ShowHowToPlay:
         case ButtonAction::ShowBloonInfo:
-            enabled = true;
+            // On the end screen only its own Restart button works (D47).
+            enabled = !gameOver;
             break;
         }
         // An open dialog is modal: everything outside it is greyed out and ignores clicks.
@@ -102,13 +103,8 @@ void ButtonSystem::update()
         addTag<RestartRequest>(*level);
         break;
     case ButtonAction::AskRestart:
-        // After the game has ended there is no progress to lose: restart without asking.
-        if (gameOver) {
-            addTag<RestartRequest>(*level);
-        } else {
-            component<BuildMode>(*player).active = false;   // PlacementSystem removes the preview
-            createRestartDialog();
-        }
+        component<BuildMode>(*player).active = false;   // PlacementSystem removes the preview
+        createRestartDialog();
         break;
     case ButtonAction::CloseDialog:
         closeDialog();
