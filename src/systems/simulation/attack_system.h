@@ -1,4 +1,4 @@
-// AttackSystem (docs/architecture.md §5.2 #9).
+// AttackSystem (docs/architecture.md §5.2 #10).
 #pragma once
 
 namespace bloons {

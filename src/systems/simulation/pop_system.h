@@ -1,4 +1,4 @@
-// PopSystem (docs/architecture.md §5.2 #12, docs/game-design.md §3.2).
+// PopSystem (docs/architecture.md §5.2 #13, docs/game-design.md §3.2).
 #pragma once
 
 namespace bloons {

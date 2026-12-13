@@ -1,4 +1,4 @@
-// RoundEndSystem (docs/architecture.md §5.2 #15).
+// RoundEndSystem (docs/architecture.md §5.2 #16).
 #pragma once
 
 namespace bloons {

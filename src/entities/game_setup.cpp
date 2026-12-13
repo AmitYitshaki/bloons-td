@@ -20,6 +20,7 @@ void createShop()
                          TextureId::ShopButton, DrawLayer::PanelWidgets);
             createDecoration(towerDefinition(kind).texture, center + Vec2{0.0f, SHOP_ICON_OFFSET_Y}, SHOP_ICON_SIZE,
                              SHOP_ICON_SIZE, DrawLayer::PanelIcons);
+            createShopCard(kind, center);
         }
     }
 }

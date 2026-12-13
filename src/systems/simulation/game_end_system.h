@@ -1,4 +1,4 @@
-// GameEndSystem (docs/architecture.md §5.2 #16).
+// GameEndSystem (docs/architecture.md §5.2 #17).
 #pragma once
 
 namespace bloons {

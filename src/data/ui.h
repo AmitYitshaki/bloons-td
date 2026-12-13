@@ -43,6 +43,10 @@ constexpr float SHOP_ICON_SIZE = 104.0f;
 constexpr float SHOP_ICON_OFFSET_Y = -22.0f;   // icon center relative to the button center
 constexpr float SHOP_PRICE_OFFSET_Y = 62.0f;   // price center relative to the button center
 constexpr float SHOP_PRICE_DIGIT_HEIGHT = 32.0f;
+// The explanation card shown over a hovered shop button (D43): centered on the icon, it covers the
+// icon and leaves the price below it visible.
+constexpr float SHOP_CARD_WIDTH = 198.0f;
+constexpr float SHOP_CARD_HEIGHT = 128.0f;
 
 // Top-right of the panel: the restart button (D39) above the start button, both right of the
 // HUD numbers. Restart asks for confirmation, so sitting near Start is safe (D42).

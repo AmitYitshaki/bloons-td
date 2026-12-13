@@ -28,6 +28,13 @@ struct Preview {
     bool valid = false;
 };
 
+// The explanation card of one tower in the shop: a Decoration drawn over the tower's shop button
+// (frame = towerKind of the cards sheet). ShopCardSystem shows it only while the pointer is over
+// that button (D43). Sparse: eight entities.
+struct ShopCard {
+    TowerKind towerKind = TowerKind::DartMonkey;
+};
+
 // Tag: the entity is part of the open dialog (its dimmed background, its box or one of its
 // buttons). A dialog is open exactly while such entities exist, so no other flag records it;
 // closing the dialog destroys them all. While it is open, the simulation pauses and only the

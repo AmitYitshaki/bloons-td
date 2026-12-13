@@ -44,9 +44,9 @@ using AllComponents = ComponentList<
     // level
     RoundState, Spawner, PhysicsWorld, StartRoundRequest, RestartRequest, PhysicsDebugView,
     // ui
-    Button, Preview, DialogElement>;
+    Button, Preview, ShopCard, DialogElement>;
 
-static_assert(AllComponents::count == 27, "component count changed: update docs/architecture.md §4");
+static_assert(AllComponents::count == 28, "component count changed: update docs/architecture.md §4");
 static_assert(AllComponents::count <= bagel::MaxComponents, "the engine supports at most MaxComponents types");
 static_assert(AllComponents::allTriviallyCopyable,
               "components must be trivially copyable: the engine stores them with malloc/realloc");
@@ -77,6 +77,7 @@ template <> struct StoreType<bloons::Spawner> { using Type = SparseStore<bloons:
 template <> struct StoreType<bloons::PhysicsWorld> { using Type = SparseStore<bloons::PhysicsWorld>; };
 template <> struct StoreType<bloons::Button> { using Type = SparseStore<bloons::Button>; };
 template <> struct StoreType<bloons::Preview> { using Type = SparseStore<bloons::Preview>; };
+template <> struct StoreType<bloons::ShopCard> { using Type = SparseStore<bloons::ShopCard>; };
 // Tagged (no data)
 template <> struct StoreType<bloons::DestroyRequest> { using Type = TaggedStore<bloons::DestroyRequest>; };
 template <> struct StoreType<bloons::Popped> { using Type = TaggedStore<bloons::Popped>; };

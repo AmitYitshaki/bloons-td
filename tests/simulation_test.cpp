@@ -16,6 +16,7 @@
 #include "systems/input/placement_system.h"
 #include "systems/input/restart_system.h"
 #include "systems/input/round_start_system.h"
+#include "systems/input/shop_card_system.h"
 #include "systems/simulation/cleanup_system.h"
 #include "systems/simulation/leak_system.h"
 #include "systems/simulation/path_movement_system.h"
@@ -24,6 +25,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 using namespace bloons;
 
@@ -404,10 +406,19 @@ void click(Vec2 at, bool escape = false)
     Pointer& pointer = component<Pointer>(*findFirstEntity(maskOf<Pointer>()));
     pointer = Pointer{at.x, at.y, !escape, false, escape};
     ButtonSystem::update();
+    ShopCardSystem::update();
     PlacementSystem::update();
     RestartSystem::update();
     CleanupSystem::update();
     component<Pointer>(*findFirstEntity(maskOf<Pointer>())) = Pointer{at.x, at.y, false, false, false};
+}
+
+// One frame of the input phase with the pointer at a logical position and no click.
+void hover(Vec2 at)
+{
+    component<Pointer>(*findFirstEntity(maskOf<Pointer>())) = Pointer{at.x, at.y, false, false, false};
+    ButtonSystem::update();
+    ShopCardSystem::update();
 }
 
 bool isDialogOpen() { return findFirstEntity(maskOf<DialogElement>()).has_value(); }
@@ -472,6 +483,41 @@ void testOpeningTheDialogLeavesBuildMode()
     click(DIALOG_CANCEL_POSITION);
 }
 
+// The tower kinds whose shop card is visible.
+std::vector<TowerKind> visibleCards()
+{
+    std::vector<TowerKind> kinds;
+    forEachEntity(maskOf<Sprite, ShopCard>(), [&](bagel::Entity card) {
+        if (component<Sprite>(card).visible) {
+            kinds.push_back(component<ShopCard>(card).towerKind);
+        }
+    });
+    return kinds;
+}
+
+void testShopCards()
+{
+    std::printf("hovering a shop button shows only its card; leaving it or opening a dialog hides it (D43)\n");
+    newGame();
+    CHECK(countEntities(maskOf<ShopCard>()) == static_cast<int>(TowerKind::Count));
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 2; ++column) {
+            hover({SHOP_COLUMN_X[column] + SHOP_BUTTON_WIDTH * 0.45f, SHOP_ROW_Y[row] + SHOP_BUTTON_HEIGHT * 0.45f});
+            const std::vector<TowerKind> shown = visibleCards();
+            CHECK(shown.size() == 1 && shown[0] == SHOP_LAYOUT[row][column]);
+        }
+    }
+    hover({400.0f, 400.0f});   // over the map
+    CHECK(visibleCards().empty());
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    hover({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(visibleCards().empty());   // the shop is inactive behind the dialog
+    click(DIALOG_CANCEL_POSITION);
+    hover({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(visibleCards().size() == 1);
+}
+
 int main()
 {
     initializeGameWorldServices();
@@ -494,6 +540,7 @@ int main()
     testRestartDialog();
     testRestartAfterGameOverDoesNotAsk();
     testOpeningTheDialogLeavesBuildMode();
+    testShopCards();
 
     std::printf(failures == 0 ? "ALL TESTS PASSED\n" : "%d CHECK(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;

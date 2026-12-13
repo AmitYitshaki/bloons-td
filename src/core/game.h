@@ -13,7 +13,7 @@ namespace bloons {
 constexpr float SIMULATION_STEP_SECONDS = 1.0f / 60.0f;
 constexpr float MAX_FRAME_SECONDS = 0.25f;   // bounds the catch-up after a stall (e.g. a debugger break)
 
-// Runs the simulation systems once, in order (docs/architecture.md §5.2 #6-#17). Public so the
+// Runs the simulation systems once, in order (docs/architecture.md §5.2 #7-#18). Public so the
 // tests can drive the simulation without a window.
 void runSimulationStep(float stepSeconds);
 

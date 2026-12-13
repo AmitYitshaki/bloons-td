@@ -47,6 +47,7 @@
 | `ui_dialog_restart.png` | 760×380 | – | תיבת חלון בסגנון הפאנל, עם "Restart the game?" ו־"Your progress will be lost." בפונט הסטנדרטי | זמני |
 | `ui_dialog_confirm.png` | 240×90 | – | כפתור כתום "Restart" | זמני |
 | `ui_dialog_cancel.png` | 240×90 | – | כפתור ירוק "Cancel" | זמני |
+| `ui_tower_cards_sheet.png` | 198×128 | 8 | כרטיסי ההסבר של החנות, frame לכל מגדל לפי סדר `TowerKind`. מיוצר ב־`asset_tool.py cards` מהטבלה ב־`towers.h` (D43) | סופי |
 | `font_digits_sheet.png` | 576×64 | 12 × 48×64 | `0 1 2 3 4 5 6 7 8 9 / $`, לבן עם קו מתאר כהה. נוצר מהפונט הסטנדרטי (`asset_tool.py digits`) | זמני |
 
 ### בלונים ומגדלים (`assets/sprites`)

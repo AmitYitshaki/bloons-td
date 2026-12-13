@@ -8,6 +8,7 @@
 #include "systems/input/placement_system.h"
 #include "systems/input/restart_system.h"
 #include "systems/input/round_start_system.h"
+#include "systems/input/shop_card_system.h"
 #include "systems/render/animation_system.h"
 #include "systems/render/hud_system.h"
 #include "systems/render/physics_debug_system.h"
@@ -86,6 +87,7 @@ bool Game::runFrame(float frameSeconds)
     // Input phase: once per frame.
     const bool keepRunning = InputSystem::update(_sdl);
     ButtonSystem::update();
+    ShopCardSystem::update();
     PlacementSystem::update();
     RoundStartSystem::update();
     RestartSystem::update();

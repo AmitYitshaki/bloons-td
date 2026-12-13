@@ -33,6 +33,11 @@ Commands (run from the repository root; requires Pillow: pip install pillow):
       Fits a text-free banner image to the target and writes TEXT on it, centered, with the
       game's standard font (assets_src/fonts/DejaVuSans-Bold.ttf, D34).
 
+  python tools/asset_tool.py cards
+      Draws the tower explanation cards sheet (one frame per tower, in TowerKind order): a dark
+      translucent layer with the tower's name, Hits, Speed (level 1-3), Range and Place. The
+      values are read from the TOWERS table in src/data/towers.h, so rerun it after a change.
+
   python tools/asset_tool.py check
       Verifies every texture: file exists, exact size, transparency where required, and that no
       frame of a sheet is empty.
@@ -176,6 +181,73 @@ def command_text(args):
     save(image, args.target)
 
 
+TOWERS_HEADER = ROOT / "src" / "data" / "towers.h"
+CARD_TITLE_COLOR = (0xFF, 0xD5, 0x4F, 255)
+CARD_TEXT_COLOR = (0xFF, 0xFF, 0xFF, 255)
+CARD_STROKE_COLOR = (0x14, 0x0C, 0x06, 255)
+CARD_LAYER_COLOR = (20, 12, 6, 179)   # 70% opaque
+
+
+def load_towers():
+    pattern = re.compile(r"/\*\s*(\w+)\s*\*/\s*\{Terrain::(\w+),\s*(\d+),\s*([\d.]+)f,\s*([\d.]+)f,"
+                         r"\s*ProjectileKind::(\w+)")
+    towers = []
+    for name, terrain, price, attack_range, cooldown, projectile in pattern.findall(
+            TOWERS_HEADER.read_text(encoding="utf-8")):
+        towers.append({"name": name, "terrain": terrain, "price": int(price), "range": float(attack_range),
+                       "cooldown": float(cooldown), "projectile": projectile})
+    return towers
+
+
+def tower_title(name):
+    words = re.findall(r"[A-Z][a-z]*", name)
+    if words[-1] == "Fast":
+        words = ["Fast"] + words[:-1]
+    return " ".join(words)
+
+
+def tower_card_lines(tower, slowest_cooldown, longest_range):
+    ratio = slowest_cooldown / tower["cooldown"]
+    speed_level = 1 if ratio < 1.5 else 2 if ratio < 3 else 3
+    hits = "one bloon" if tower["projectile"] == "Dart" else "area"
+    attack_range = "long" if tower["range"] >= longest_range else "short"
+    return [f"Hits: {hits}", f"Speed: {speed_level}", f"Range: {attack_range}", f"Place: {tower['terrain'].lower()}"]
+
+
+def fitting_font(draw, text, max_width, size):
+    while size > 8:
+        font = ImageFont.truetype(str(STANDARD_FONT), size)
+        left, _, right, _ = draw.textbbox((0, 0), text, font=font, stroke_width=2)
+        if right - left <= max_width:
+            return font
+        size -= 1
+    return ImageFont.truetype(str(STANDARD_FONT), size)
+
+
+def command_cards(_):
+    target = "ui/ui_tower_cards_sheet.png"
+    frames, width, height = spec_for(target)
+    towers = load_towers()
+    if len(towers) != frames:
+        print(f"{len(towers)} towers in towers.h but {frames} frames in sprites.h")
+        return 1
+    slowest_cooldown = max(tower["cooldown"] for tower in towers)
+    longest_range = max(tower["range"] for tower in towers)
+    sheet = Image.new("RGBA", (width * frames, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(sheet)
+    for index, tower in enumerate(towers):
+        left = index * width
+        draw.rounded_rectangle((left, 0, left + width - 1, height - 1), radius=14, fill=CARD_LAYER_COLOR)
+        title = tower_title(tower["name"])
+        draw.text((left + width / 2, 20), title, font=fitting_font(draw, title, width - 14, 22),
+                  fill=CARD_TITLE_COLOR, anchor="mm", stroke_width=2, stroke_fill=CARD_STROKE_COLOR)
+        line_font = ImageFont.truetype(str(STANDARD_FONT), 18)
+        for line_index, line in enumerate(tower_card_lines(tower, slowest_cooldown, longest_range)):
+            draw.text((left + 14, 46 + line_index * 22), line, font=line_font, fill=CARD_TEXT_COLOR,
+                      anchor="lm", stroke_width=2, stroke_fill=CARD_STROKE_COLOR)
+    save(sheet, target)
+
+
 def command_check(_):
     problems = 0
     for file, (frames, width, height) in load_specs().items():
@@ -236,10 +308,12 @@ def main():
     text.add_argument("--fill", default="FFD54F")
     text.add_argument("--stroke", default="140C06")
     text.add_argument("--mode", choices=["contain", "cover", "stretch"], default="contain")
+    sub.add_parser("cards")
     sub.add_parser("check")
     args = parser.parse_args()
     handlers = {"specs": command_specs, "fit": command_fit, "sheet": command_sheet, "split": command_split,
-                "digits": command_digits, "text": command_text, "check": command_check}
+                "digits": command_digits, "text": command_text, "cards": command_cards,
+                "check": command_check}
     sys.exit(handlers[args.command](args) or 0)
 
 

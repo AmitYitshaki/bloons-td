@@ -13,8 +13,8 @@ namespace {
 constexpr DrawLayer DRAW_ORDER[] = {
     DrawLayer::Background,  DrawLayer::Towers,          DrawLayer::Bloons,       DrawLayer::Projectiles,
     DrawLayer::Effects,     DrawLayer::Preview,         DrawLayer::PanelBackground, DrawLayer::PanelWidgets,
-    DrawLayer::PanelIcons,  DrawLayer::Overlay,         DrawLayer::DialogDim,    DrawLayer::DialogBox,
-    DrawLayer::DialogButtons,
+    DrawLayer::PanelIcons,  DrawLayer::PanelCards,      DrawLayer::Overlay,      DrawLayer::DialogDim,
+    DrawLayer::DialogBox,   DrawLayer::DialogButtons,
 };
 
 void drawPreviewRange(const SdlContext& sdl)

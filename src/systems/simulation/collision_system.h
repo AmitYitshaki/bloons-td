@@ -1,4 +1,4 @@
-// CollisionSystem (docs/architecture.md §5.2 #11).
+// CollisionSystem (docs/architecture.md §5.2 #12).
 #pragma once
 
 namespace bloons {

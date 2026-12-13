@@ -39,6 +39,7 @@ enum class TextureId : std::uint8_t {
     DialogRestart,
     DialogConfirmButton,
     DialogCancelButton,
+    TowerCards,
     Count
 };
 
@@ -80,6 +81,7 @@ constexpr TextureDefinition TEXTURES[] = {
     /* DialogRestart       */ {"ui/ui_dialog_restart.png", 1, 760, 380},
     /* DialogConfirmButton */ {"ui/ui_dialog_confirm.png", 1, 240, 90},
     /* DialogCancelButton  */ {"ui/ui_dialog_cancel.png", 1, 240, 90},
+    /* TowerCards          */ {"ui/ui_tower_cards_sheet.png", 8, 198, 128},  // frame = TowerKind
 };
 static_assert(std::size(TEXTURES) == static_cast<std::size_t>(TextureId::Count), "one row per TextureId");
 

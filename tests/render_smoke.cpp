@@ -99,6 +99,14 @@ int main(int argc, char* argv[])
     frame(2);
     shot("01_start");
 
+    // Hovering a shop button shows its explanation card over the icon (D43).
+    pushMouseMove(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[1]);
+    frame();
+    shot("01b_shop_card");
+    expect(countEntities(maskOf<ShopCard>()) == 8, "one card per tower");
+    pushMouseMove(game, 700.0f, 460.0f);
+    frame();
+
     // Buy a dart monkey and hover over a valid spot, then over the path.
     pushClick(game, SHOP_COLUMN_X[0], SHOP_ROW_Y[0]);
     frame();

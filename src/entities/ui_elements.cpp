@@ -29,6 +29,16 @@ bagel::Entity createDecoration(TextureId texture, Vec2 center, float width, floa
     return decoration;
 }
 
+bagel::Entity createShopCard(TowerKind towerKind, Vec2 buttonCenter)
+{
+    const bagel::Entity card =
+        createDecoration(TextureId::TowerCards, buttonCenter + Vec2{0.0f, SHOP_ICON_OFFSET_Y}, SHOP_CARD_WIDTH,
+                         SHOP_CARD_HEIGHT, DrawLayer::PanelCards, static_cast<int>(towerKind));
+    component<Sprite>(card).visible = false;
+    addComponent(card, ShopCard{towerKind});
+    return card;
+}
+
 void createRestartDialog()
 {
     const bagel::Entity dim = createDecoration(TextureId::DialogDim, DIALOG_DIM_POSITION, PANEL_LEFT,

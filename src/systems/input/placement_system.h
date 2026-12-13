@@ -1,4 +1,4 @@
-// PlacementSystem (docs/architecture.md §5.2 #3, docs/game-design.md §5).
+// PlacementSystem (docs/architecture.md §5.2 #4, docs/game-design.md §5).
 #pragma once
 
 #include "core/vec2.h"

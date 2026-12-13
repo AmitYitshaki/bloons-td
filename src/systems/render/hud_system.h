@@ -1,4 +1,4 @@
-// HudSystem (docs/architecture.md §5.2 #20).
+// HudSystem (docs/architecture.md §5.2 #21).
 #pragma once
 
 namespace bloons {

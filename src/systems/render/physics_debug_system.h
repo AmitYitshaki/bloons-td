@@ -1,4 +1,4 @@
-// PhysicsDebugSystem (docs/architecture.md §5.2 #21).
+// PhysicsDebugSystem (docs/architecture.md §5.2 #22).
 #pragma once
 
 namespace bloons {

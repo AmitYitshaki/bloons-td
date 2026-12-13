@@ -1,4 +1,4 @@
-// PathMovementSystem (docs/architecture.md §5.2 #7).
+// PathMovementSystem (docs/architecture.md §5.2 #8).
 #pragma once
 
 namespace bloons {
