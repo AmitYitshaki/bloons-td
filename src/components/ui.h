@@ -7,7 +7,10 @@
 
 namespace bloons {
 
-enum class ButtonAction : std::uint8_t { BuyTower, StartRound, Restart };
+// BuyTower: enter build mode. StartRound: start the next round. Restart: start a new game now
+// (end-screen button, and the confirm button of the restart dialog). AskRestart: the panel's
+// restart button; opens the restart dialog during a game (D39). CloseDialog: closes the dialog.
+enum class ButtonAction : std::uint8_t { BuyTower, StartRound, Restart, AskRestart, CloseDialog };
 
 // A clickable rectangle centered on the entity's Position.
 // Sparse: about ten entities.
@@ -24,5 +27,11 @@ struct Preview {
     TowerKind towerKind = TowerKind::DartMonkey;
     bool valid = false;
 };
+
+// Tag: the entity is part of the open dialog (its dimmed background, its box or one of its
+// buttons). A dialog is open exactly while such entities exist, so no other flag records it;
+// closing the dialog destroys them all. While it is open, the simulation pauses and only the
+// dialog's own buttons respond (D39).
+struct DialogElement {};
 
 } // namespace bloons

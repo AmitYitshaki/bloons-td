@@ -128,6 +128,16 @@ int main(int argc, char* argv[])
     frame(240);
     shot("05_round1_action");
 
+    // The panel's restart button asks first; Cancel returns to the running round (D39).
+    pushClick(game, PANEL_RESTART_BUTTON_POSITION.x, PANEL_RESTART_BUTTON_POSITION.y);
+    frame(2);
+    shot("05b_restart_dialog");
+    expect(countEntities(maskOf<DialogElement>()) == 4, "the restart button opens the dialog");
+    pushClick(game, DIALOG_CANCEL_POSITION.x, DIALOG_CANCEL_POSITION.y);
+    frame();
+    expect(countEntities(maskOf<DialogElement>()) == 0, "Cancel closes the dialog");
+    expect(component<RoundState>(level).phase == Phase::Active, "Cancel keeps the round running");
+
     // Jump ahead: round 9, with money for a fast tower set, to show many bloons at once.
     component<RoundState>(level).phase = Phase::Preparing;
     component<RoundState>(level).round = 8;

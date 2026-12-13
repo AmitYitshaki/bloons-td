@@ -15,6 +15,7 @@ constexpr int LOGICAL_HEIGHT = 1080;
 constexpr float PANEL_LEFT = 1440.0f;
 constexpr float PANEL_WIDTH = 480.0f;
 constexpr float PANEL_CENTER_X = PANEL_LEFT + PANEL_WIDTH / 2.0f;
+constexpr float PLAY_AREA_CENTER_X = PANEL_LEFT / 2.0f;
 
 // HUD rows: an icon followed by a number.
 constexpr float HUD_ICON_X = 1490.0f;
@@ -42,7 +43,21 @@ constexpr float SHOP_PRICE_OFFSET_Y = 50.0f;   // price center relative to the b
 constexpr float SHOP_PRICE_DIGIT_HEIGHT = 30.0f;
 
 constexpr Vec2 START_BUTTON_POSITION{PANEL_CENTER_X, 995.0f};
-constexpr Vec2 RESTART_BUTTON_POSITION{720.0f, 680.0f};
+constexpr Vec2 RESTART_BUTTON_POSITION{720.0f, 680.0f};   // end screen, under the banner
+
+// The panel's restart button: top-right corner, far from the start button (D39).
+constexpr Vec2 PANEL_RESTART_BUTTON_POSITION{1855.0f, 95.0f};
+constexpr float PANEL_RESTART_BUTTON_SIZE = 80.0f;
+
+// Restart dialog, centered on the play area, which it dims; the side panel stays visible.
+constexpr Vec2 DIALOG_DIM_POSITION{PLAY_AREA_CENTER_X, LOGICAL_HEIGHT / 2.0f};
+constexpr Vec2 DIALOG_POSITION{PLAY_AREA_CENTER_X, 500.0f};
+constexpr float DIALOG_WIDTH = 760.0f;
+constexpr float DIALOG_HEIGHT = 380.0f;
+constexpr Vec2 DIALOG_CONFIRM_POSITION{PLAY_AREA_CENTER_X - 150.0f, 610.0f};
+constexpr Vec2 DIALOG_CANCEL_POSITION{PLAY_AREA_CENTER_X + 150.0f, 610.0f};
+constexpr float DIALOG_BUTTON_WIDTH = 240.0f;
+constexpr float DIALOG_BUTTON_HEIGHT = 90.0f;
 constexpr float WIDE_BUTTON_WIDTH = 300.0f;
 constexpr float WIDE_BUTTON_HEIGHT = 96.0f;
 

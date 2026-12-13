@@ -51,6 +51,9 @@ void createNewGame()
         createButton(ButtonAction::Restart, TowerKind::DartMonkey, RESTART_BUTTON_POSITION, WIDE_BUTTON_WIDTH,
                      WIDE_BUTTON_HEIGHT, TextureId::RestartButton, DrawLayer::Overlay);
     component<Sprite>(restart).visible = false;   // shown by ButtonSystem when the game ends
+    createButton(ButtonAction::AskRestart, TowerKind::DartMonkey, PANEL_RESTART_BUTTON_POSITION,
+                 PANEL_RESTART_BUTTON_SIZE, PANEL_RESTART_BUTTON_SIZE, TextureId::RestartIcon,
+                 DrawLayer::PanelWidgets);
 }
 
 } // namespace bloons

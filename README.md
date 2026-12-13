@@ -49,6 +49,7 @@ build/tests/render_smoke <folder>          # offscreen screenshots of a scripted
 - Right click or Escape cancels placing.
 - The green play button starts the next round.
 - After victory or defeat, the orange button starts a new game.
+- The small restart button at the top of the panel restarts at any time (it asks first during a game).
 
 ## Documents
 | Document | Contents |

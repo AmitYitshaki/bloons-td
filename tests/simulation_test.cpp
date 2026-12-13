@@ -8,9 +8,11 @@
 #include "core/physics.h"
 #include "data/map.h"
 #include "data/rounds.h"
+#include "data/ui.h"
 #include "entities/bloon.h"
 #include "entities/game_setup.h"
 #include "entities/tower.h"
+#include "systems/input/button_system.h"
 #include "systems/input/placement_system.h"
 #include "systems/input/restart_system.h"
 #include "systems/input/round_start_system.h"
@@ -390,6 +392,81 @@ void testRestartResetsEverything()
 
 } // namespace
 
+// One frame of the input phase with a left click (or Escape) at a logical position, through the
+// real systems, in the same order as Game::runFrame.
+void click(Vec2 at, bool escape = false)
+{
+    Pointer& pointer = component<Pointer>(*findFirstEntity(maskOf<Pointer>()));
+    pointer = Pointer{at.x, at.y, !escape, false, escape};
+    ButtonSystem::update();
+    PlacementSystem::update();
+    RestartSystem::update();
+    CleanupSystem::update();
+    component<Pointer>(*findFirstEntity(maskOf<Pointer>())) = Pointer{at.x, at.y, false, false, false};
+}
+
+bool isDialogOpen() { return findFirstEntity(maskOf<DialogElement>()).has_value(); }
+
+void testRestartDialog()
+{
+    std::printf("the panel's restart button asks first, pauses the game; Cancel / Escape close it (D39)\n");
+    newGame();
+    startRound();
+    step(120);
+    const int bloonsBefore = countBloons();
+    CHECK(bloonsBefore > 0);
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    CHECK(isDialogOpen());
+    CHECK(!isSimulationRunning());
+    CHECK(countBloons() == bloonsBefore);   // nothing was restarted yet
+
+    click({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});   // the shop is locked behind the dialog
+    CHECK(!component<BuildMode>(player()).active);
+    click(START_BUTTON_POSITION);
+    CHECK(isDialogOpen());
+
+    click(DIALOG_CANCEL_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(isSimulationRunning());
+    CHECK(countBloons() == bloonsBefore);   // the game goes on where it was
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    click({0.0f, 0.0f}, true);              // Escape
+    CHECK(!isDialogOpen());
+
+    click(PANEL_RESTART_BUTTON_POSITION);
+    click(DIALOG_CONFIRM_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(countBloons() == 0);
+    CHECK(component<RoundState>(level()).round == 0);
+    CHECK(component<RoundState>(level()).phase == Phase::Preparing);
+    CHECK(component<Wallet>(player()).money == START_MONEY);
+    CHECK(countEntities(maskOf<RoundState>()) == 1);
+}
+
+void testRestartAfterGameOverDoesNotAsk()
+{
+    std::printf("after the game has ended, the panel's restart button restarts at once\n");
+    newGame();
+    component<RoundState>(level()).phase = Phase::Lost;
+    click(PANEL_RESTART_BUTTON_POSITION);
+    CHECK(!isDialogOpen());
+    CHECK(component<RoundState>(level()).phase == Phase::Preparing);
+}
+
+void testOpeningTheDialogLeavesBuildMode()
+{
+    std::printf("opening the restart dialog leaves build mode\n");
+    newGame();
+    click({SHOP_COLUMN_X[0], SHOP_ROW_Y[0]});
+    CHECK(component<BuildMode>(player()).active);
+    click(PANEL_RESTART_BUTTON_POSITION);
+    CHECK(!component<BuildMode>(player()).active);
+    CHECK(countEntities(maskOf<Preview>()) == 0);
+    click(DIALOG_CANCEL_POSITION);
+}
+
 int main()
 {
     initializeGameWorldServices();
@@ -409,6 +486,9 @@ int main()
     testRoundTenCrowd();
     testSparseDeletionKeepsOtherEntitiesIntact();
     testRestartResetsEverything();
+    testRestartDialog();
+    testRestartAfterGameOverDoesNotAsk();
+    testOpeningTheDialogLeavesBuildMode();
 
     std::printf(failures == 0 ? "ALL TESTS PASSED\n" : "%d CHECK(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;

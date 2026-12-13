@@ -5,12 +5,18 @@ namespace bloons {
 
 // Turns a click on a button into a request, and keeps the buttons' look in sync with what they
 // can do right now:
-//   BuyTower   -> Player's BuildMode (if the player can afford the tower); grey when not.
-//   StartRound -> StartRoundRequest on the Level (only while Preparing); grey otherwise.
-//   Restart    -> RestartRequest on the Level (only after Won / Lost); hidden otherwise.
+//   BuyTower    -> Player's BuildMode (if the player can afford the tower); grey when not.
+//   StartRound  -> StartRoundRequest on the Level (only while Preparing); grey otherwise.
+//   Restart     -> RestartRequest on the Level. The end-screen button is shown only after
+//                  Won / Lost; the restart dialog's confirm button whenever the dialog is open.
+//   AskRestart  -> opens the restart dialog (and leaves build mode); after Won / Lost it restarts
+//                  at once, since there is no progress to lose (D39).
+//   CloseDialog -> destroys the dialog (DestroyRequest on every DialogElement); so does Escape.
+// While a dialog is open it is modal: every button outside it is grey and ignores clicks.
 //   Entities: Buttons (Position, Sprite, Button), Cursor (Pointer), Player (Wallet, BuildMode),
-//             Level (RoundState)
-//   Writes:   Sprite (tint, visible), BuildMode, StartRoundRequest, RestartRequest
+//             Level (RoundState), dialog parts (DialogElement)
+//   Writes:   Sprite (tint, visible, frame), BuildMode, StartRoundRequest, RestartRequest,
+//             DestroyRequest on dialog parts; creates the restart dialog
 struct ButtonSystem {
     static void update();
 };

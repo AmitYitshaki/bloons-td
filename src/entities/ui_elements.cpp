@@ -1,6 +1,9 @@
 #include "entities/ui_elements.h"
 
 #include "core/ecs.h"
+#include "data/ui.h"
+
+#include <initializer_list>
 
 namespace bloons {
 
@@ -24,6 +27,25 @@ bagel::Entity createDecoration(TextureId texture, Vec2 center, float width, floa
     sprite.layer = layer;
     addComponent(decoration, sprite);
     return decoration;
+}
+
+void createRestartDialog()
+{
+    const bagel::Entity dim = createDecoration(TextureId::DialogDim, DIALOG_DIM_POSITION, PANEL_LEFT,
+                                               static_cast<float>(LOGICAL_HEIGHT), DrawLayer::DialogDim);
+    const bagel::Entity box = createDecoration(TextureId::DialogRestart, DIALOG_POSITION, DIALOG_WIDTH,
+                                               DIALOG_HEIGHT, DrawLayer::DialogBox);
+    const bagel::Entity confirm =
+        createButton(ButtonAction::Restart, TowerKind::DartMonkey, DIALOG_CONFIRM_POSITION,
+                     DIALOG_BUTTON_WIDTH, DIALOG_BUTTON_HEIGHT, TextureId::DialogConfirmButton,
+                     DrawLayer::DialogButtons);
+    const bagel::Entity cancel =
+        createButton(ButtonAction::CloseDialog, TowerKind::DartMonkey, DIALOG_CANCEL_POSITION,
+                     DIALOG_BUTTON_WIDTH, DIALOG_BUTTON_HEIGHT, TextureId::DialogCancelButton,
+                     DrawLayer::DialogButtons);
+    for (const bagel::Entity element : {dim, box, confirm, cancel}) {
+        addTag<DialogElement>(element);
+    }
 }
 
 } // namespace bloons

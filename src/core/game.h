@@ -17,7 +17,8 @@ constexpr float MAX_FRAME_SECONDS = 0.25f;   // bounds the catch-up after a stal
 // tests can drive the simulation without a window.
 void runSimulationStep(float stepSeconds);
 
-// Whether the simulation should run now (the game is Preparing or Active).
+// Whether the simulation should run now: the game is Preparing or Active, and no dialog is open
+// (an open dialog pauses the game, D39).
 bool isSimulationRunning();
 
 // Must run once before any entity is created: configures Box2D for pixel units.

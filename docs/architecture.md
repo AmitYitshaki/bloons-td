@@ -52,6 +52,7 @@
 | Cursor | `createCursor()` (`player`) | Position, Pointer |
 | Button | `createButton(...)` (`ui_elements`) | Position, Sprite, Button |
 | Decoration | `createDecoration(...)` (`ui_elements`) | Position, Sprite. תמונה סטטית: רקע הפאנל, אייקוני HUD, אייקוני החנות |
+| חלון Restart | `createRestartDialog()` (`ui_elements`) | 4 ישויות: 2 Decoration (רקע מכהה, תיבת השאלה) ו־2 Button (Restart, Cancel), כולן עם התגית `DialogElement` (D39) |
 | Bloon | `createBloon(world, layer, pathDistance)` (`bloon`) | Position, Sprite, Body (kinematic), Bloon, PathFollower |
 | Tower | `createTower(world, kind, center)` (`tower`) | Position, Sprite, Body (static), Tower, Cooldown, Target |
 | PlacementPreview | `createPlacementPreview(kind, center)` (`tower`) | Position, Sprite, Preview |
@@ -62,7 +63,7 @@
 
 **Decoration** נוספה תוך כדי המימוש (D31). פאנל הצד, האייקונים ואייקוני החנות הם תמונות סטטיות. במקום מערכת או רכיב מיוחד, הם ישויות עם Position ו־Sprite בלבד, ו־RenderSystem מציירת אותם כמו כל דבר אחר.
 
-## 4. רכיבים (25 מתוך `MaxComponents = 35`)
+## 4. רכיבים (26 מתוך `MaxComponents = 35`)
 כלל האחסון (D20): **D**ense לרכיבים של ישויות רבות (בלונים, קליעים, אפקטים), **S**parse לשאר, **T**ag לרכיב בלי שדות. מערכות ופונקציות יצירה כוללות **רק** את `components/components.h` (D30).
 
 | קובץ | רכיב | שדות | אחסון | כותבים | קוראים |
@@ -92,6 +93,7 @@
 | | `RestartRequest` | – | T | Button | Restart |
 | ui.h | `Button` | `ButtonAction action, towerKind, width, height` | S | יצירה | Button, Hud (מחירים) |
 | | `Preview` | `towerKind, valid` | S | Placement | Render (עיגול טווח) |
+| | `DialogElement` | – (חלק מהחלון הפתוח) | T | יצירה, Button (סגירה) | Button, Game loop (השהיה) |
 
 **הפניה לישות אחרת** (`Target.bloon`): במנוע אין generation counter. id של ישות שנמחקה יכול להימסר לישות חדשה. לכן AttackSystem בודקת לפני כל ירייה שלישות יש עדיין את ה־mask של בלון. `Target` מחושב מחדש בכל צעד, לפני Attack.
 
@@ -121,7 +123,7 @@ present()
 | # | מערכת | אחריות |
 |---|---|---|
 | 1 | InputSystem | אירועי SDL ← `Pointer` ו־`Position` של ה־Cursor, בקואורדינטות לוגיות. מחזירה false כשהחלון נסגר |
-| 2 | ButtonSystem | לחיצה ← `BuildMode` / `StartRoundRequest` / `RestartRequest`. בנוסף: קנייה שאין כסף בשבילה באפור, Start באפור מחוץ ל־Preparing, Restart מוסתר עד סוף המשחק |
+| 2 | ButtonSystem | לחיצה ← `BuildMode` / `StartRoundRequest` / `RestartRequest`, פתיחה וסגירה של חלון ה־Restart (D39). בנוסף: קנייה שאין כסף בשבילה באפור, Start באפור מחוץ ל־Preparing, כפתור "שחק שוב" מוסתר עד סוף המשחק. כשחלון פתוח, כל כפתור מחוץ לו אפור ולא מגיב |
 | 3 | PlacementSystem 🧱 | במצב בנייה: מגדל־רפאים תחת הסמן וחוקיות (`isSpotValid`). לחיצה שמאלית מציבה ומשלמת. לחיצה ימנית, Esc או סוף המשחק מבטלים |
 | 4 | RestartSystem | `RestartRequest` ← `DestroyRequest` לכל הישויות, ו־`createNewGame()` |
 | 5 | RoundStartSystem | Preparing + `StartRoundRequest` ← Active, ומאפסת את ה־Spawner |

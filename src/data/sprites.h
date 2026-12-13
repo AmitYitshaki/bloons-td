@@ -34,6 +34,11 @@ enum class TextureId : std::uint8_t {
     Bomb,
     EffectPop,
     EffectExplosion,
+    RestartIcon,
+    DialogDim,
+    DialogRestart,
+    DialogConfirmButton,
+    DialogCancelButton,
     Count
 };
 
@@ -70,6 +75,11 @@ constexpr TextureDefinition TEXTURES[] = {
     /* Bomb                */ {"sprites/projectile_bomb.png", 1, 48, 48},
     /* EffectPop           */ {"sprites/fx_pop_sheet.png", 6, 144, 144},
     /* EffectExplosion     */ {"sprites/fx_explosion_sheet.png", 6, 224, 224},
+    /* RestartIcon         */ {"ui/ui_restart_icon.png", 1, 80, 80},
+    /* DialogDim           */ {"ui/ui_dialog_dim.png", 1, 16, 16},
+    /* DialogRestart       */ {"ui/ui_dialog_restart.png", 1, 760, 380},
+    /* DialogConfirmButton */ {"ui/ui_dialog_confirm.png", 1, 240, 90},
+    /* DialogCancelButton  */ {"ui/ui_dialog_cancel.png", 1, 240, 90},
 };
 static_assert(std::size(TEXTURES) == static_cast<std::size_t>(TextureId::Count), "one row per TextureId");
 

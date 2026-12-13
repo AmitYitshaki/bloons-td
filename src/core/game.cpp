@@ -37,8 +37,9 @@ void initializeGameWorldServices()
 bool isSimulationRunning()
 {
     static const bagel::Mask levelMask = maskOf<RoundState>();
+    static const bagel::Mask dialogMask = maskOf<DialogElement>();
     const std::optional<bagel::Entity> level = findFirstEntity(levelMask);
-    if (!level) {
+    if (!level || findFirstEntity(dialogMask)) {
         return false;
     }
     const Phase phase = component<RoundState>(*level).phase;

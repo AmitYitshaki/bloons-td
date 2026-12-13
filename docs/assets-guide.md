@@ -42,6 +42,11 @@
 | `ui_range_ring.png` | 512×512 | – | טבעת לבנה, מילוי חצי־שקוף (~25%) ושפה אטומה יותר | זמני |
 | `ui_banner_victory.png` | 900×300 | – | באנר "VICTORY" חגיגי | זמני |
 | `ui_banner_defeat.png` | 900×300 | – | באנר "DEFEAT" | זמני |
+| `ui_restart_icon.png` | 80×80 | – | כפתור Restart קטן לפאנל: מסגרת כמו כפתור החנות, עם חץ מעגלי (D39) | זמני |
+| `ui_dialog_dim.png` | 16×16 | – | שחור חצי־שקוף אחיד (alpha ~150). הקוד מותח אותו על אזור המשחק | סופי |
+| `ui_dialog_restart.png` | 760×380 | – | תיבת חלון בסגנון הפאנל, עם "Restart the game?" ו־"Your progress will be lost." בפונט הסטנדרטי | זמני |
+| `ui_dialog_confirm.png` | 240×90 | – | כפתור כתום "Restart" | זמני |
+| `ui_dialog_cancel.png` | 240×90 | – | כפתור ירוק "Cancel" | זמני |
 | `font_digits_sheet.png` | 576×64 | 12 × 48×64 | `0 1 2 3 4 5 6 7 8 9 / $`, לבן עם קו מתאר כהה. נוצר מהפונט הסטנדרטי (`asset_tool.py digits`) | זמני |
 
 ### בלונים ומגדלים (`assets/sprites`)
