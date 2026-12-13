@@ -52,8 +52,8 @@ struct TextureDefinition {
 constexpr TextureDefinition TEXTURES[] = {
     /* Map                 */ {"maps/map_meadow.png", 1, 1440, 1080},
     /* Panel               */ {"ui/ui_panel.png", 1, 480, 1080},
-    /* ShopButton          */ {"ui/ui_shop_button.png", 1, 200, 150},
-    /* StartButton         */ {"ui/ui_start_sheet.png", 2, 300, 96},
+    /* ShopButton          */ {"ui/ui_shop_button.png", 1, 210, 185},
+    /* StartButton         */ {"ui/ui_start_sheet.png", 2, 180, 76},
     /* RestartButton       */ {"ui/ui_restart_sheet.png", 2, 300, 96},
     /* IconCoin            */ {"ui/ui_icon_coin.png", 1, 48, 48},
     /* IconHeart           */ {"ui/ui_icon_heart.png", 1, 48, 48},

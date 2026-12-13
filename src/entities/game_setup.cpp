@@ -45,8 +45,8 @@ void createNewGame()
     createCursor();
     createHud();
     createShop();
-    createButton(ButtonAction::StartRound, TowerKind::DartMonkey, START_BUTTON_POSITION, WIDE_BUTTON_WIDTH,
-                 WIDE_BUTTON_HEIGHT, TextureId::StartButton, DrawLayer::PanelWidgets);
+    createButton(ButtonAction::StartRound, TowerKind::DartMonkey, START_BUTTON_POSITION, START_BUTTON_WIDTH,
+                 START_BUTTON_HEIGHT, TextureId::StartButton, DrawLayer::PanelWidgets);
     const bagel::Entity restart =
         createButton(ButtonAction::Restart, TowerKind::DartMonkey, RESTART_BUTTON_POSITION, WIDE_BUTTON_WIDTH,
                      WIDE_BUTTON_HEIGHT, TextureId::RestartButton, DrawLayer::Overlay);

@@ -35,6 +35,12 @@ DECORATIONS = [("bush", 463, 180), ("rock", 44, 729), ("bush", 181, 1025), ("roc
 
 OUTLINE = (40, 30, 20, 255)
 
+# --- Copied from src/data/sprites.h (frame sizes of the buttons) ----------------------------------
+SHOP_BUTTON_SIZE = (210, 185)
+START_BUTTON_SIZE = (180, 76)
+END_RESTART_BUTTON_SIZE = (300, 96)
+# ---------------------------------------------------------------------------------------------------
+
 
 def octagon(center, radius_x, radius_y):
     return [(center[0] + radius_x * math.cos(i * math.pi / 4), center[1] + radius_y * math.sin(i * math.pi / 4))
@@ -93,6 +99,39 @@ def rounded_panel(size, fill, border, radius=18, border_width=6):
     return image
 
 
+def wide_sheet(size, colors, icon):
+    """A two-frame button sheet (normal, pressed/disabled); `icon(draw, width, height)` draws on each frame."""
+    width, height = size
+    sheet = Image.new("RGBA", (2 * width, height), (0, 0, 0, 0))
+    for frame, (fill, border) in enumerate(colors):
+        button = rounded_panel(size, fill, border, radius=height // 4)
+        icon(ImageDraw.Draw(button), width, height)
+        sheet.paste(button, (frame * width, 0), button)
+    return sheet
+
+
+def play_icon(draw, width, height):
+    x, y, scale = width / 2, height / 2, height / 96
+    draw.polygon([(x - 20 * scale, y - 24 * scale), (x - 20 * scale, y + 24 * scale), (x + 26 * scale, y)],
+                 fill=(255, 255, 255, 255), outline=OUTLINE)
+
+
+def restart_icon(draw, width, height):
+    x = width / 2
+    draw.arc([x - 24, 22, x + 24, 70], start=40, end=320, fill=(255, 255, 255, 255), width=8)
+    draw.polygon([(x + 20, 22), (x + 32, 44), (x + 8, 42)], fill=(255, 255, 255, 255))
+
+
+def make_buttons(ui):
+    """The shop button, the start button (panel) and the end-screen restart button, at the sizes of sprites.h."""
+    rounded_panel(SHOP_BUTTON_SIZE, (226, 196, 140, 255), (90, 60, 34, 255)).save(ui / "ui_shop_button.png")
+    wide_sheet(START_BUTTON_SIZE, [((76, 175, 80, 255), (27, 94, 32, 255)), ((56, 120, 60, 255), (27, 70, 32, 255))],
+               play_icon).save(ui / "ui_start_sheet.png")
+    wide_sheet(END_RESTART_BUTTON_SIZE,
+               [((245, 140, 40, 255), (150, 70, 10, 255)), ((200, 110, 30, 255), (120, 55, 10, 255))],
+               restart_icon).save(ui / "ui_restart_sheet.png")
+
+
 def make_ui(out, poc, font_path):
     ui = out / "ui"
     panel = Image.new("RGBA", (480, 1080), (120, 82, 48, 255))
@@ -102,27 +141,7 @@ def make_ui(out, poc, font_path):
     draw.rectangle([0, 0, 7, 1079], fill=(70, 46, 26, 255))
     panel.save(ui / "ui_panel.png")
 
-    rounded_panel((200, 150), (226, 196, 140, 255), (90, 60, 34, 255)).save(ui / "ui_shop_button.png")
-
-    def wide_sheet(colors, icon):
-        sheet = Image.new("RGBA", (600, 96), (0, 0, 0, 0))
-        for frame, (fill, border) in enumerate(colors):
-            button = rounded_panel((300, 96), fill, border, radius=24)
-            icon(ImageDraw.Draw(button))
-            sheet.paste(button, (frame * 300, 0), button)
-        return sheet
-
-    def play_icon(draw):
-        draw.polygon([(130, 24), (130, 72), (176, 48)], fill=(255, 255, 255, 255), outline=OUTLINE)
-
-    def restart_icon(draw):
-        draw.arc([126, 22, 174, 70], start=40, end=320, fill=(255, 255, 255, 255), width=8)
-        draw.polygon([(170, 22), (182, 44), (158, 42)], fill=(255, 255, 255, 255))
-
-    wide_sheet([((76, 175, 80, 255), (27, 94, 32, 255)), ((56, 120, 60, 255), (27, 70, 32, 255))],
-               play_icon).save(ui / "ui_start_sheet.png")
-    wide_sheet([((245, 140, 40, 255), (150, 70, 10, 255)), ((200, 110, 30, 255), (120, 55, 10, 255))],
-               restart_icon).save(ui / "ui_restart_sheet.png")
+    make_buttons(ui)
 
     resized(Image.open(poc / "icon_coin.png").convert("RGBA"), (48, 48)).save(ui / "ui_icon_coin.png")
     resized(Image.open(poc / "icon_heart.png").convert("RGBA"), (48, 48)).save(ui / "ui_icon_heart.png")
