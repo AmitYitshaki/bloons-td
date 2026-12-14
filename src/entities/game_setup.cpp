@@ -7,13 +7,16 @@
 
 #include "core/ecs.h"
 
+#include <cstddef>
+#include <iterator>
+
 namespace bloons {
 namespace {
 
 void createShop()
 {
-    for (int row = 0; row < 4; ++row) {
-        for (int column = 0; column < 2; ++column) {
+    for (std::size_t row = 0; row < std::size(SHOP_LAYOUT); ++row) {
+        for (std::size_t column = 0; column < std::size(SHOP_LAYOUT[row]); ++column) {
             const TowerKind kind = SHOP_LAYOUT[row][column];
             const Vec2 center{SHOP_COLUMN_X[column], SHOP_ROW_Y[row]};
             createButton(ButtonAction::BuyTower, kind, center, SHOP_BUTTON_WIDTH, SHOP_BUTTON_HEIGHT,

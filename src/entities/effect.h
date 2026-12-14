@@ -2,7 +2,7 @@
 #pragma once
 
 #include "core/vec2.h"
-#include "data/sprites.h"
+#include "data/effects.h"
 
 #include <bagel.h>
 
@@ -10,9 +10,8 @@
 
 namespace bloons {
 
-enum class EffectKind : std::uint8_t { Pop, Explosion };
-
-// Plays the effect's sprite sheet once at `center`, then disappears.
+// Plays the effect's sprite sheet once at `center`, then disappears. Texture and size come from
+// EFFECTS (data/effects.h).
 // Components: Position, Sprite, Animation, Lifetime.
 bagel::Entity createEffect(EffectKind kind, Vec2 center, std::uint32_t tintRgba = 0xFFFFFFFF);
 

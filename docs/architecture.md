@@ -165,9 +165,10 @@ present()
 ## 6. נתונים (`src/data/`)
 | קובץ | תוכן |
 |---|---|
-| `bloons.h` | `enum class LayerKind`, `LAYERS[]` (ילד, מספר ילדים, מהירות, רדיוס, צבע), `constexpr leakCost()` |
+| `bloons.h` | `enum class LayerKind`, `LAYERS[]` (ילד, מספר ילדים, מהירות, רדיוס, צבע), `LEAK_COSTS` (מחושבת בקומפילציה, D49) |
 | `towers.h` | `enum class TowerKind` (8), `TOWERS[]`, `enum class Terrain`, `enum class ProjectileKind`, `PROJECTILES[]` |
-| `map.h` | נקודות המסלול, פוליגוני האגמים (`LAKES`) והיערות (`FORESTS`), גבולות אזור המשחק |
+| `map.h` | נקודות המסלול ו־`PATH_POINT_DISTANCES` (מחושבת בקומפילציה, D49), פוליגוני האגמים (`LAKES`) והיערות (`FORESTS`), שיחים וסלעים (`OBSTACLES`), גבולות אזור המשחק |
+| `effects.h` | `enum class EffectKind`, `EFFECTS[]` (תמונה וגודל ציור של כל אפקט) |
 | `rounds.h` | `ROUNDS[10]`: קבוצות של (שכבה, כמות, מרווח), כסף וחיים התחלתיים, נוסחת הבונוס |
 | `ui.h` | פריסת הפאנל: מיקומי כפתורים, HUD, צבעים |
 | `sprites.h` | `enum class TextureId`, נתיבי קבצים, גודל frame ומספר frames |
@@ -189,15 +190,15 @@ bloons-td/
 └─ src/
    ├─ core/        main.cpp  game.h/.cpp  ecs.h  vec2.h  log.h/.cpp
    │               path.h/.cpp  physics.h/.cpp  sdl_context.h/.cpp
-   ├─ data/        bloons.h  towers.h  map.h  rounds.h  ui.h  sprites.h
+   ├─ data/        bloons.h  towers.h  map.h  rounds.h  ui.h  sprites.h  effects.h
    ├─ components/  components.h  common.h  physics.h  bloon.h  tower.h
    │               projectile.h  player.h  level.h  ui.h
    ├─ entities/    level  player  ui_elements  bloon  tower  projectile  effect  game_setup   (.h/.cpp)
    └─ systems/
-      ├─ input/       input  button  placement  restart  round_start             (_system.h/.cpp)
+      ├─ input/       input  button  shop_card  placement  restart  round_start  (_system.h/.cpp)
       ├─ simulation/  spawn  path_movement  targeting  attack  physics  collision
       │               pop  leak  lifetime  round_end  game_end  cleanup
-      └─ render/      animation  render  hud
+      └─ render/      animation  render  hud  physics_debug
 ```
 - **`core/ecs.h`:** עזרים מעל המנוע: `maskOf<...>()`, `forEachEntity(mask, f)`, `findFirstEntity(mask)`, `component<T>(e)`, `addTag<T>(e)`, `createEntityChecked()`.
 - **`core/path.h`:** גאומטריה של המסלול: מרחק ← נקודה, וקידום מטמון המקטע.

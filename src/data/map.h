@@ -1,7 +1,7 @@
 // The level map (docs/game-design.md §2): play area, the bloon path and the lakes.
-// These coordinates must match the map image (assets/maps/map_meadow.png). The current image
-// is a placeholder generated from the same numbers by tools/make_placeholder_assets.py; when the
-// final map arrives, trace its path and lakes and update this file (docs/assets-guide.md §7).
+// These coordinates must match the map image (assets/maps/map_meadow.png), which
+// tools/make_placeholder_assets.py draws from the same numbers (D48). If the image is ever
+// replaced, trace its path, lakes, forests and obstacles and update this file.
 #pragma once
 
 #include "core/vec2.h"

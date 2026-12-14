@@ -5,7 +5,9 @@
 #include "core/vec2.h"
 #include "data/towers.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <iterator>
 
 namespace bloons {
 
@@ -37,6 +39,8 @@ constexpr TowerKind SHOP_LAYOUT[4][2] = {
     {TowerKind::MonkeyBoat, TowerKind::MonkeyBoatFast},
     {TowerKind::CannonBoat, TowerKind::CannonBoatFast},
 };
+static_assert(std::size(SHOP_ROW_Y) == std::size(SHOP_LAYOUT), "one row position per shop row");
+static_assert(std::size(SHOP_COLUMN_X) == std::size(SHOP_LAYOUT[0]), "one column position per shop column");
 constexpr float SHOP_BUTTON_WIDTH = 210.0f;
 constexpr float SHOP_BUTTON_HEIGHT = 185.0f;
 constexpr float SHOP_ICON_SIZE = 104.0f;
