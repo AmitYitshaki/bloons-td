@@ -91,16 +91,23 @@ bool near(float a, float b) { return std::fabs(a - b) < 0.01f; }
 void testPathGeometry()
 {
     std::printf("path geometry\n");
+    // The compile-time distance table (D49) matches the same sums computed with std::sqrt.
+    float runTimeDistance = 0.0f;
+    for (int point = 1; point < PATH_POINT_COUNT; ++point) {
+        runTimeDistance += length(PATH_POINTS[point] - PATH_POINTS[point - 1]);
+        CHECK(near(PATH_POINT_DISTANCES[point], runTimeDistance));
+    }
+    CHECK(near(compileTimeSquareRoot(2.0f), std::sqrt(2.0f)));
     const Vec2 start = pathPosition(makePathFollower(0.0f, 0.0f));
     CHECK(near(start.x, PATH_POINTS[0].x) && near(start.y, PATH_POINTS[0].y));
     const Vec2 corner = pathPosition(makePathFollower(340.0f, 0.0f));   // first segment is 340 long
     CHECK(near(corner.x, 300.0f) && near(corner.y, 180.0f));
     const Vec2 down = pathPosition(makePathFollower(390.0f, 0.0f));
     CHECK(near(down.x, 300.0f) && near(down.y, 230.0f));
-    const Vec2 end = pathPosition(makePathFollower(pathTotalLength(), 0.0f));
+    const Vec2 end = pathPosition(makePathFollower(PATH_LENGTH, 0.0f));
     CHECK(near(end.x, PATH_POINTS[PATH_POINT_COUNT - 1].x) && near(end.y, PATH_POINTS[PATH_POINT_COUNT - 1].y));
 
-    PathFollower follower = makePathFollower(pathTotalLength() - 1.0f, 0.0f);
+    PathFollower follower = makePathFollower(PATH_LENGTH - 1.0f, 0.0f);
     CHECK(updatePathSegment(follower));
     follower.distance += 2.0f;
     CHECK(!updatePathSegment(follower));
@@ -157,7 +164,7 @@ void testLeakCostsLives()
 {
     std::printf("a leaking yellow costs 5 lives\n");
     newGame();
-    createBloon(world(), LayerKind::Yellow, pathTotalLength());
+    createBloon(world(), LayerKind::Yellow, PATH_LENGTH);
     PathMovementSystem::update(SIMULATION_STEP_SECONDS);
     LeakSystem::update();
     CleanupSystem::update();
@@ -364,7 +371,7 @@ void testRoundTenCrowd()
 std::vector<Vec2> pathSamples()
 {
     std::vector<Vec2> samples;
-    for (float distance = 0.0f; distance < pathTotalLength(); distance += 8.0f) {
+    for (float distance = 0.0f; distance < PATH_LENGTH; distance += 8.0f) {
         samples.push_back(pathPosition(makePathFollower(distance, 0.0f)));
     }
     return samples;

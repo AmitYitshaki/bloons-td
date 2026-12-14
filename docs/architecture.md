@@ -77,7 +77,7 @@
 | | `DestroyRequest` | – | T | Collision, Pop, Leak, Lifetime, Placement, Restart | Cleanup |
 | physics.h | `Body` | `b2BodyId id` | D | יצירה | Physics, Cleanup |
 | bloon.h | `Bloon` | `LayerKind layer` | D | יצירה | Pop, Leak, Targeting, RoundEnd |
-| | `PathFollower` | `segment, segmentStartDistance, distance, speedPixelsPerSecond` | D | PathMovement | Targeting, Pop, Physics |
+| | `PathFollower` | `segment, distance, speedPixelsPerSecond` (תחילת הקטע נקראת מ־`PATH_POINT_DISTANCES`, D49) | D | PathMovement | Targeting, Pop, Physics |
 | | `Popped` | – (אירוע) | T | Collision | Pop |
 | | `ReachedExit` | – (אירוע) | T | PathMovement | Leak |
 | tower.h | `Tower` | `TowerKind kind` | S | יצירה | Targeting, Attack |

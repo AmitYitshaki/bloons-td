@@ -6,6 +6,7 @@
 
 #include "core/vec2.h"
 
+#include <array>
 #include <cstddef>
 #include <iterator>
 
@@ -27,6 +28,22 @@ constexpr Vec2 PATH_POINTS[] = {
 };
 constexpr int PATH_POINT_COUNT = static_cast<int>(std::size(PATH_POINTS));
 static_assert(PATH_POINT_COUNT >= 2, "a path needs at least one segment");
+
+// Distance along the path from the first point to each point, computed by the compiler (D49).
+// Segment s runs from PATH_POINT_DISTANCES[s] to PATH_POINT_DISTANCES[s + 1].
+constexpr std::array<float, PATH_POINT_COUNT> computePathPointDistances()
+{
+    std::array<float, PATH_POINT_COUNT> distances{};
+    for (int point = 1; point < PATH_POINT_COUNT; ++point) {
+        const Vec2 segment = PATH_POINTS[point] - PATH_POINTS[point - 1];
+        distances[point] = distances[point - 1] + compileTimeLength(segment);
+    }
+    return distances;
+}
+
+constexpr std::array<float, PATH_POINT_COUNT> PATH_POINT_DISTANCES = computePathPointDistances();
+constexpr float PATH_LENGTH = PATH_POINT_DISTANCES[PATH_POINT_COUNT - 1];
+static_assert(PATH_POINT_DISTANCES[1] == 340.0f, "the first segment runs from x = -40 to x = 300");
 
 constexpr float PATH_WIDTH = 90.0f;   // towers may not overlap a band this wide around the polyline
 
