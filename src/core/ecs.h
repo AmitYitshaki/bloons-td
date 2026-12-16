@@ -26,12 +26,9 @@ bagel::Mask maskOf()
 // True if the entity has every component in `mask`.
 inline bool hasComponents(bagel::Entity entity, bagel::Mask mask) { return bagel::World::mask(entity).test(mask); }
 
-// Number of entity ids issued so far. World::numEntities() returns the last issued id, which is
-// the EntityId -1 (65535) before the first entity; adding 1 in EntityId arithmetic gives 0.
-inline int issuedEntityCount()
-{
-    return static_cast<bagel::EntityId>(bagel::World::numEntities() + 1);
-}
+// Number of entity ids issued so far: ids 0 .. count-1 have a mask slot in the engine.
+// World::numEntities() returns the size of the engine's mask array (since the lecture 8 engine).
+inline int issuedEntityCount() { return bagel::World::numEntities(); }
 
 // Calls `function(entity)` for every entity that has all components in `mask`. The engine has no
 // per-component iteration, so this visits every issued id and tests its mask (docs/decisions.md

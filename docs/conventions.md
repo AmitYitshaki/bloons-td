@@ -78,7 +78,7 @@ struct PathMovementSystem {
 ## 5. המנוע (`engine/bagel.h`)
 - **לא משנים את הקובץ.** עדכון = העתקה מחדש מהריפו של המרצה ועדכון הקומיט ב־README (D04).
 - משתמשים רק ב־API הציבורי של `bagel::World`, `Mask`, `MaskBuilder`, `StoreType` ו־`ComponentInfo`.
-- **הבאג הידוע ב־`DynamicBag::ensure`** (הכפלה אחת): לא מוסיפים רכיב לישות עם id גבוה מאוד בפעם הראשונה בלי לוודא קיבולת. ה־workaround, אם המרצה לא יתקן, יהיה מתועד ב־`core/` (D09).
+- **שאילתות (`World::Query`, הרצאה 8) לא בשימוש.** המערכות עוברות על ישויות דרך `forEachEntity`. יומן השינויים של המנוע מתרוקן ב־`World::flush()`, שנקרא רק מ־CleanupSystem (D57).
 
 ## 6. ספריות חיצוניות
 - **SDL** נקרא רק מ־`core/sdl_context`, מ־InputSystem וממערכות `systems/render/`.
