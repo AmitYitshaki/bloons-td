@@ -132,6 +132,95 @@
   }
   .title-slide .authors span { color: #c9b393; font-family: var(--body-font); font-weight: 400; }
 
+  /* ---------- Content slides: shared layout ---------- */
+  .content-slide { padding: 84px 110px 0; }
+  .content-slide .kicker {
+    font-family: var(--heading-font);
+    font-size: 24px;
+    letter-spacing: .14em;
+    color: var(--wood-light);
+  }
+  .content-slide h2 { font-size: 66px; margin-top: 10px; color: var(--ink); }
+  .content-slide h3 { font-size: 34px; color: var(--wood); margin-bottom: 26px; }
+  .panel {
+    background: #fffaf0;
+    border: 3px solid var(--parchment-deep);
+    border-radius: 24px;
+    padding: 40px 44px;
+  }
+
+  /* A bloon drawn like the game draws it: the white sprite multiplied by the layer color. */
+  .bloon {
+    width: 104px; height: 104px;
+    background: url("images/bloon_base.png") center / contain no-repeat, var(--tint);
+    background-blend-mode: multiply;
+    -webkit-mask: url("images/bloon_base.png") center / contain no-repeat;
+    mask: url("images/bloon_base.png") center / contain no-repeat;
+  }
+  .bloon.red { --tint: var(--layer-red); }
+  .bloon.blue { --tint: var(--layer-blue); }
+  .bloon.yellow { --tint: var(--layer-yellow); }
+  .bloon.black { --tint: var(--layer-black); }
+  .bloon.white { --tint: var(--layer-white); }
+
+  /* ---------- Slide 2: game logic ---------- */
+  .logic-grid {
+    display: grid;
+    grid-template-columns: 760px 1fr;
+    gap: 44px;
+    margin-top: 44px;
+  }
+  .loop { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  .loop li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 88px;
+    margin-bottom: 30px;
+    font-size: 29px;
+    line-height: 1.38;
+    color: var(--ink-soft);
+  }
+  .loop li:last-child { margin-bottom: 0; }
+  .loop li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 2px;
+    width: 58px; height: 58px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--wood); color: var(--parchment);
+    font: 700 30px var(--heading-font);
+  }
+  .loop b { display: block; color: var(--ink); font-family: var(--heading-font); font-size: 31px; margin-bottom: 2px; }
+  .money { color: #2e7d32; font-weight: 700; }
+  .lives { color: #c62828; font-weight: 700; }
+
+  .chain { display: flex; align-items: flex-start; justify-content: space-between; margin: 8px 0 30px; }
+  .chain .layer { display: flex; flex-direction: column; align-items: center; width: 128px; }
+  .chain .name { font: 700 26px var(--heading-font); margin-top: 6px; }
+  .chain .arrow {
+    align-self: flex-start; margin-top: 30px;
+    font: 700 28px var(--heading-font); color: var(--wood-light); white-space: nowrap;
+  }
+  .chain .arrow small { display: block; text-align: center; font: 700 26px var(--heading-font); color: var(--wood); }
+  .cost-row {
+    display: flex; justify-content: space-between;
+    padding: 18px 0 0; border-top: 3px dashed var(--parchment-deep);
+  }
+  .cost-row span { width: 128px; text-align: center; font: 700 40px var(--heading-font); color: #c62828; }
+  .cost-label { font-size: 24px; color: var(--ink-soft); margin: 6px 0 26px; }
+  .rules { margin: 0; padding-left: 30px; font-size: 28px; line-height: 1.42; color: var(--ink-soft); }
+  .rules li { margin-bottom: 12px; }
+  .rules b { color: var(--ink); }
+
+  .facts {
+    position: absolute; right: 110px; top: 132px;
+    display: flex; gap: 16px;
+  }
+  .facts span {
+    padding: 12px 26px; border-radius: 999px;
+    background: var(--wood); color: var(--parchment);
+    font: 700 26px var(--heading-font);
+  }
+
   /* ---------- Deck chrome ---------- */
   .counter {
     position: absolute; right: 48px; bottom: 30px;
@@ -157,12 +246,27 @@
   .notes-panel.open { display: block; }
   .notes-panel ul { margin: 0; padding-inline-start: 22px; }
 
+  /* Previous / next buttons at the window edges, outside the slide. */
+  .nav-button {
+    position: fixed; top: 50%; z-index: 5;
+    width: 60px; height: 60px; margin-top: -30px; padding: 0 0 6px;
+    border: 2px solid rgba(247, 238, 219, .55); border-radius: 50%;
+    background: rgba(36, 24, 14, .7); color: #f7eedb;
+    font: 700 44px/1 var(--body-font);
+    cursor: pointer; opacity: .6;
+    transition: opacity .15s, background .15s;
+  }
+  .nav-button:hover, .nav-button:focus-visible { opacity: 1; background: rgba(91, 58, 31, .95); outline: none; }
+  .nav-button[hidden] { display: none; }
+  #previousSlide { left: 16px; }
+  #nextSlide { right: 16px; }
+
   @media print {
     @page { size: 1920px 1080px; margin: 0; }
     html, body { overflow: visible; height: auto; background: none; }
     .stage { position: static; transform: none !important; }
     .slide { position: relative; display: block; page-break-after: always; break-after: page; width: 1920px; height: 1080px; }
-    .notes-panel { display: none !important; }
+    .notes-panel, .nav-button { display: none !important; }
   }
 </style>
 </head>
@@ -190,16 +294,72 @@
     </aside>
   </section>
 
+  <!-- 2. Game logic -->
+  <section class="slide content-slide" data-title="Game Logic">
+    <div class="kicker">THE RULES WE IMPLEMENTED</div>
+    <h2>Game Logic</h2>
+    <div class="logic-grid">
+      <div class="panel">
+        <h3>The player’s loop</h3>
+        <ol class="loop">
+          <li><b>Buy a tower</b>8 towers: land or water, regular or fast.</li>
+          <li><b>Place it</b>Land towers on grass, boats in a lake. Not on the path, a forest or a rock.</li>
+          <li><b>Start the round</b>Bloons enter in groups and follow the path.</li>
+          <li><b>Pop or leak</b>Popped layer: <span class="money">+$1</span>. Escaped layer: <span class="lives">−1 life</span>. Bonus when the round ends.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Bloon layers</h3>
+        <div class="chain">
+          <div class="layer"><div class="bloon white"></div><div class="name">White</div></div>
+          <div class="arrow">→<small>×4</small></div>
+          <div class="layer"><div class="bloon black"></div><div class="name">Black</div></div>
+          <div class="arrow">→<small>×4</small></div>
+          <div class="layer"><div class="bloon yellow"></div><div class="name">Yellow</div></div>
+          <div class="arrow">→<small>×2</small></div>
+          <div class="layer"><div class="bloon blue"></div><div class="name">Blue</div></div>
+          <div class="arrow">→<small>×1</small></div>
+          <div class="layer"><div class="bloon red"></div><div class="name">Red</div></div>
+        </div>
+        <div class="cost-row"><span>85</span><span>21</span><span>5</span><span>2</span><span>1</span></div>
+        <div class="cost-label">Lives lost when it escapes = every layer still inside it</div>
+        <ul class="rules">
+          <li><b>One hit removes one layer:</b> the bloon is destroyed and its children take its place on the path.</li>
+          <li><b>Inner layers are faster:</b> a red is three times as fast as a white.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="facts">
+      <span>1 level · 10 rounds</span><span>Start: $650 · 200 lives</span><span>Lose at 0 lives</span>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>הלולאה של השחקן: קונה מגדל בחנות, מציב אותו, לוחץ Start, ובלונים יוצאים בקבוצות לאורך המסלול.</li>
+        <li>8 מגדלים: קוף חצים ותותח ביבשה, סירה ותותח־סירה במים. לכל אחד גרסה רגילה וגרסה מהירה שיורה פי 2. אין שדרוגים: המהיר הוא מגדל נפרד בטבלה.</li>
+        <li>הצבה: יבשה רק על דשא, סירות רק בתוך אגם. אסור על המסלול, ביער או על סלע או שיח. את זה בודק Box2D, נראה בהמשך.</li>
+        <li>כלכלה: $1 לכל שכבה שמתפוצצת, ובונוס בסוף כל סיבוב (90 + 15 × מספר הסיבוב).</li>
+        <li>שכבות: פגיעה אחת מורידה שכבה אחת. בפועל הבלון נמחק ונוצרים במקומו ילדים: לבן ל־4 שחורים, שחור ל־4 צהובים, צהוב ל־2 כחולים, כחול לאדום.</li>
+        <li>מחיר בריחה = כל השכבות שנשארו בתוכו. צהוב: 1 + 2 × (כחול = 2) = 5. הקומפיילר מחשב את הטבלה הזו (LEAK_COSTS), ונראה את זה בשקופית הרכיבים.</li>
+        <li>אדום זז 240 פיקסלים בשנייה, לבן 80.</li>
+        <li>מעבר: "עכשיו נראה את זה חי."</li>
+      </ul>
+    </aside>
+  </section>
+
 </main>
 <div class="notes-panel" id="notesPanel" aria-live="polite"></div>
+<button class="nav-button" id="previousSlide" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="nav-button" id="nextSlide" type="button" aria-label="Next slide">&#8250;</button>
 
 <script>
   // Minimal deck controller: scale the 1920x1080 stage to the window, keyboard navigation,
-  // slide number in the URL hash, F = fullscreen, N = speaker notes.
+  // on-screen previous / next buttons, slide number in the URL hash, F = fullscreen, N = speaker notes.
   (function () {
     const stage = document.getElementById("stage");
     const slides = Array.from(document.querySelectorAll(".slide"));
     const notesPanel = document.getElementById("notesPanel");
+    const previousButton = document.getElementById("previousSlide");
+    const nextButton = document.getElementById("nextSlide");
     let current = 0;
 
     slides.forEach((slide, index) => {
@@ -220,6 +380,8 @@
       const notes = slides[current].querySelector(".notes");
       notesPanel.innerHTML = notes ? notes.innerHTML : "";
       document.title = slides[current].dataset.title || "Bloons TD — ECS";
+      previousButton.hidden = current === 0;
+      nextButton.hidden = current === slides.length - 1;
       if (location.hash !== "#" + (current + 1)) history.replaceState(null, "", "#" + (current + 1));
     }
 
@@ -246,10 +408,8 @@
       }
       event.preventDefault();
     });
-    document.addEventListener("click", (event) => {
-      if (notesPanel.contains(event.target)) return;
-      show(current + (event.clientX > window.innerWidth / 2 ? 1 : -1));
-    });
+    previousButton.addEventListener("click", () => { show(current - 1); previousButton.blur(); });
+    nextButton.addEventListener("click", () => { show(current + 1); nextButton.blur(); });
     window.addEventListener("resize", fit);
     window.addEventListener("hashchange", () => show(fromHash()));
 
