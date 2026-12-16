@@ -501,6 +501,7 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
 .notes-panel.open { display: block; }
 .notes-panel ul { margin: 0; padding-inline-start: 22px; }
 .notes-panel h4 { margin: 10px 0 4px; color: #f3b65c; font-size: 18px; }
+.notes-panel p { margin: 0 0 8px; }
 .notes-panel h4:first-child { margin-top: 0; }
 .notes-panel .qa b { color: #f7eedb; }
 

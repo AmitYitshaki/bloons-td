@@ -45,7 +45,7 @@ window.DECK_INFO = {
   "system:Lifetime": ["LifetimeSystem", "Counts down Lifetime. At zero the entity gets DestroyRequest: effects, and projectiles that missed."],
   "system:RoundEnd": ["RoundEndSystem", "Round active, spawner done and no bloons left: bonus money, the next round, back to Preparing."],
   "system:GameEnd": ["GameEndSystem", "No lives left: Lost (checked first). Round 10 finished: Won."],
-  "system:Cleanup": ["CleanupSystem", "Destroys everything marked DestroyRequest: Box2D bodies first, then the Box2D world of a destroyed level, then the entities. Ends with World::flush() (D57)."],
+  "system:Cleanup": ["CleanupSystem", "Runs last in every game step (and once per frame after input, for Restart). Destroys everything marked DestroyRequest: Box2D bodies first, then the Box2D world of a destroyed level, then the entities. Ends with World::flush(), which only empties the engine’s change log for queries; we use no queries (D57)."],
   "system:Animation": ["AnimationSystem", "Advances the sprite sheet frame by elapsed time and stops on the last frame."],
   "system:Render": ["RenderSystem", "Clears the screen and draws every visible Sprite, one pass per draw layer."],
   "system:Hud": ["HudSystem", "Draws money, lives, round X/10, shop prices (red when too expensive) and the win or loss banner."],

@@ -35,10 +35,12 @@ header .number { font-weight: 700; color: #8a5a2e; }
 header .title { font-weight: 700; font-size: 14pt; direction: ltr; unicode-bidi: isolate; }
 header .time { margin-inline-start: auto; color: #6b5440; }
 img.slide { display: block; width: 100%; border: 1px solid #d9c9a6; border-radius: 4px; margin-bottom: 8px; }
-h4 { margin: 8px 0 2px; color: #8a5a2e; font-size: 12pt; }
+h4 { margin: 10px 0 4px; color: #8a5a2e; font-size: 12pt; }
+p { margin: 0 0 7px; }
+.qa p { margin-bottom: 6px; }
+body { font-size: 12pt; line-height: 1.6; }
 ul { margin: 0; padding-inline-start: 18px; }
 li { margin-bottom: 4px; }
-.qa b { display: block; }
 h1 { font-size: 20pt; margin: 0 0 4px; }
 .subtitle { color: #6b5440; margin-bottom: 14px; }
 table { width: 100%; border-collapse: collapse; }
