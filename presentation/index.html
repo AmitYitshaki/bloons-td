@@ -4,488 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bloons TD — ECS</title>
-<style>
-  @font-face {
-    font-family: "DejaVu Sans Bold";
-    src: url("fonts/DejaVuSans-Bold.ttf") format("truetype");
-    font-weight: 700;
-  }
-
-  :root {
-    /* Colors taken from the game's art: wood panel, parchment cards, grass, and the bloon layers. */
-    --wood-dark: #24180e;
-    --wood: #5b3a1f;
-    --wood-light: #8a5a2e;
-    --parchment: #f7eedb;
-    --parchment-deep: #eadcbc;
-    --ink: #2b1d10;
-    --ink-soft: #6b5440;
-    --grass: #5e9e2f;
-    --water: #2f9fb3;
-    --layer-red: #e53935;
-    --layer-blue: #1e88e5;
-    --layer-yellow: #fdd835;
-    --layer-black: #303030;
-    --layer-white: #f5f5f5;
-    --heading-font: "DejaVu Sans Bold", "Segoe UI", system-ui, sans-serif;
-    --body-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    --code-font: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
-  }
-
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #120c07; overflow: hidden; }
-
-  /* The stage is always 1920x1080 (the game's logical resolution) and is scaled to the window. */
-  .stage {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 1920px;
-    height: 1080px;
-    transform-origin: center center;
-  }
-  .slide {
-    position: absolute;
-    inset: 0;
-    display: none;
-    overflow: hidden;
-    background: var(--parchment);
-    color: var(--ink);
-    font-family: var(--body-font);
-    font-size: 34px;
-    line-height: 1.4;
-  }
-  .slide.active { display: block; }
-
-  h1, h2, h3 { font-family: var(--heading-font); font-weight: 700; margin: 0; }
-
-  /* Five dots in the bloon layer colors, used as a recurring divider. */
-  .layers { display: flex; gap: 14px; }
-  .layers i {
-    width: 26px; height: 26px; border-radius: 50%;
-    box-shadow: inset -4px -5px 0 rgba(0, 0, 0, .18);
-  }
-  .layers i:nth-child(1) { background: var(--layer-red); }
-  .layers i:nth-child(2) { background: var(--layer-blue); }
-  .layers i:nth-child(3) { background: var(--layer-yellow); }
-  .layers i:nth-child(4) { background: var(--layer-black); box-shadow: inset -4px -5px 0 rgba(0, 0, 0, .35), 0 0 0 2px rgba(255, 255, 255, .25); }
-  .layers i:nth-child(5) { background: var(--layer-white); }
-
-  /* ---------- Slide 1: title ---------- */
-  .title-slide {
-    color: var(--parchment);
-    background:
-      radial-gradient(1200px 900px at 78% 50%, #4a2f18 0%, rgba(74, 47, 24, 0) 70%),
-      var(--wood-dark);
-  }
-  .title-slide .content {
-    position: absolute;
-    left: 120px; top: 0; bottom: 0;
-    width: 740px;
-    display: flex; flex-direction: column; justify-content: center;
-  }
-  .title-slide .kicker {
-    font-family: var(--heading-font);
-    font-size: 28px;
-    letter-spacing: .14em;
-    color: var(--layer-yellow);
-    margin-bottom: 30px;
-  }
-  .title-slide h1 {
-    font-size: 118px;
-    line-height: 1.04;
-    letter-spacing: -.01em;
-  }
-  .title-slide h1 .accent { display: block; color: #f3b65c; }
-  .title-slide .layers { margin: 46px 0 42px; }
-  .title-slide .subtitle {
-    font-size: 36px;
-    line-height: 1.45;
-    color: #e9dcc2;
-    max-width: 700px;
-    margin: 0;
-  }
-  /* The real game, framed like the game's wooden panel. */
-  .title-slide .shot {
-    position: absolute;
-    left: 900px; top: 50%;
-    width: 920px; height: 517px;          /* 16:9 */
-    transform: translateY(-50%);
-    border: 12px solid var(--wood);
-    border-radius: 22px;
-    background: url("images/round9-crowd.jpg") center / cover no-repeat;
-    box-shadow: 0 0 0 3px var(--wood-light), 0 40px 80px rgba(0, 0, 0, .55);
-  }
-  .title-slide .caption {
-    position: absolute;
-    left: 900px; width: 920px; top: calc(50% + 258px + 26px);
-    text-align: center;
-    font-size: 24px;
-    color: #b59d7c;
-  }
-  .title-slide .authors {
-    position: absolute;
-    left: 120px; bottom: 90px;
-    font-family: var(--heading-font);
-    font-size: 36px;
-    color: var(--parchment);
-  }
-  .title-slide .authors span { color: #c9b393; font-family: var(--body-font); font-weight: 400; }
-
-  /* ---------- Content slides: shared layout ---------- */
-  .content-slide { padding: 84px 110px 0; }
-  .content-slide .kicker {
-    font-family: var(--heading-font);
-    font-size: 24px;
-    letter-spacing: .14em;
-    color: var(--wood-light);
-  }
-  .content-slide h2 { font-size: 66px; margin-top: 10px; color: var(--ink); }
-  .content-slide h3 { font-size: 34px; color: var(--wood); margin-bottom: 26px; }
-  .panel {
-    background: #fffaf0;
-    border: 3px solid var(--parchment-deep);
-    border-radius: 24px;
-    padding: 40px 44px;
-  }
-
-  /* A bloon drawn like the game draws it: the white sprite multiplied by the layer color. */
-  .bloon {
-    width: 104px; height: 104px;
-    background: url("images/bloon_base.png") center / contain no-repeat, var(--tint);
-    background-blend-mode: multiply;
-    -webkit-mask: url("images/bloon_base.png") center / contain no-repeat;
-    mask: url("images/bloon_base.png") center / contain no-repeat;
-  }
-  .bloon.red { --tint: var(--layer-red); }
-  .bloon.blue { --tint: var(--layer-blue); }
-  .bloon.yellow { --tint: var(--layer-yellow); }
-  .bloon.black { --tint: var(--layer-black); }
-  .bloon.white { --tint: var(--layer-white); }
-
-  /* ---------- Slide 2: game logic ---------- */
-  .logic-grid {
-    display: grid;
-    grid-template-columns: 760px 1fr;
-    gap: 44px;
-    margin-top: 44px;
-  }
-  .loop { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-  .loop li {
-    counter-increment: step;
-    position: relative;
-    padding-left: 88px;
-    margin-bottom: 30px;
-    font-size: 29px;
-    line-height: 1.38;
-    color: var(--ink-soft);
-  }
-  .loop li:last-child { margin-bottom: 0; }
-  .loop li::before {
-    content: counter(step);
-    position: absolute; left: 0; top: 2px;
-    width: 58px; height: 58px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: var(--wood); color: var(--parchment);
-    font: 700 30px var(--heading-font);
-  }
-  .loop b { display: block; color: var(--ink); font-family: var(--heading-font); font-size: 31px; margin-bottom: 2px; }
-  .money { color: #2e7d32; font-weight: 700; }
-  .lives { color: #c62828; font-weight: 700; }
-
-  .chain { display: flex; align-items: flex-start; justify-content: space-between; margin: 8px 0 30px; }
-  .chain .layer { display: flex; flex-direction: column; align-items: center; width: 128px; }
-  .chain .name { font: 700 26px var(--heading-font); margin-top: 6px; }
-  .chain .arrow {
-    align-self: flex-start; margin-top: 30px;
-    font: 700 28px var(--heading-font); color: var(--wood-light); white-space: nowrap;
-  }
-  .chain .arrow small { display: block; text-align: center; font: 700 26px var(--heading-font); color: var(--wood); }
-  .cost-row {
-    display: flex; justify-content: space-between;
-    padding: 18px 0 0; border-top: 3px dashed var(--parchment-deep);
-  }
-  .cost-row span { width: 128px; text-align: center; font: 700 40px var(--heading-font); color: #c62828; }
-  .cost-label { font-size: 24px; color: var(--ink-soft); margin: 6px 0 26px; }
-  .rules { margin: 0; padding-left: 30px; font-size: 28px; line-height: 1.42; color: var(--ink-soft); }
-  .rules li { margin-bottom: 12px; }
-  .rules b { color: var(--ink); }
-
-  .facts {
-    position: absolute; right: 110px; top: 132px;
-    display: flex; gap: 16px;
-  }
-  .facts span {
-    padding: 12px 26px; border-radius: 999px;
-    background: var(--wood); color: var(--parchment);
-    font: 700 26px var(--heading-font);
-  }
-
-  /* ---------- Code blocks (hand-highlighted) ---------- */
-  pre.code {
-    margin: 0;
-    padding: 22px 26px;
-    background: #2a1d12;
-    color: #f1e6cf;
-    border-radius: 16px;
-    font: 500 23px/1.5 var(--code-font);
-    white-space: pre;
-    overflow: hidden;
-  }
-  code.inline {
-    font: 600 .86em/1 var(--code-font);
-    background: var(--parchment-deep);
-    color: var(--ink);
-    padding: 1px 8px;
-    border-radius: 8px;
-  }
-  .code .kw { color: #f3b65c; }      /* keywords */
-  .code .ty { color: #8fd3e0; }      /* types */
-  .code .fn { color: #b8e07a; }      /* functions */
-  .code .nu { color: #f59f8b; }      /* numbers */
-  .code .cm { color: #a08a6c; font-style: italic; }   /* comments */
-
-  /* ---------- Slide 3: ECS principles ---------- */
-  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 44px; }
-  .pillar { display: flex; flex-direction: column; padding: 36px 36px 32px; }
-  .pillar h3 { margin-bottom: 8px; font-size: 40px; color: var(--ink); }
-  .pillar h3 span { color: var(--wood-light); }
-  .pillar p { margin: 0 0 22px; font-size: 27px; line-height: 1.4; color: var(--ink-soft); min-height: 114px; }
-  .pillar pre.code { margin-top: auto; font-size: 21px; padding: 18px 22px; }
-  .rules-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 32px; }
-  .rule {
-    border-left: 8px solid var(--wood);
-    padding: 6px 0 6px 22px;
-  }
-  .rule b { display: block; font: 700 27px var(--heading-font); color: var(--ink); margin-bottom: 6px; }
-  .rule span { font-size: 24px; line-height: 1.55; color: var(--ink-soft); }
-  .rule:nth-child(1) { border-color: var(--layer-red); }
-  .rule:nth-child(2) { border-color: var(--layer-blue); }
-  .rule:nth-child(3) { border-color: #e0b400; }
-  .rule:nth-child(4) { border-color: var(--layer-black); }
-
-  /* ---------- Dark divider slide (live demo) ---------- */
-  .divider-slide {
-    color: var(--parchment);
-    padding-top: 110px !important;
-    background:
-      radial-gradient(1100px 800px at 75% 40%, #4a2f18 0%, rgba(74, 47, 24, 0) 70%),
-      var(--wood-dark);
-    padding: 150px 120px 0;
-  }
-  .divider-slide .kicker { font-family: var(--heading-font); font-size: 28px; letter-spacing: .14em; color: var(--layer-yellow); }
-  .divider-slide h2 { font-size: 120px; color: var(--parchment); margin: 12px 0 44px; }
-  .demo-steps {
-    list-style: none; margin: 0; padding: 0; counter-reset: demo;
-    display: grid; grid-template-columns: 1fr; gap: 22px; max-width: 1400px;
-  }
-  .demo-steps li {
-    counter-increment: demo;
-    position: relative; padding-left: 74px;
-    font-size: 32px; line-height: 1.35; color: #e9dcc2;
-  }
-  .demo-steps li::before {
-    content: counter(demo);
-    position: absolute; left: 0; top: -2px;
-    width: 50px; height: 50px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: #f3b65c; color: var(--wood-dark);
-    font: 700 26px var(--heading-font);
-  }
-  .demo-steps b { color: var(--parchment); }
-  .divider-slide .counter { color: #9c8466; }
-
-  /* ---------- Slide: entities and components ---------- */
-  .ec-grid { display: grid; grid-template-columns: 960px 1fr; gap: 40px; margin-top: 40px; }
-  table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 25px; }
-  .matrix th, .matrix td { padding: 13px 16px; text-align: center; border-bottom: 2px solid var(--parchment-deep); }
-  .matrix thead th { font: 700 23px var(--heading-font); color: var(--wood); border-bottom: 3px solid var(--wood); }
-  .matrix tbody th { text-align: left; font: 700 26px var(--heading-font); color: var(--ink); }
-  .matrix td.own { text-align: left; color: var(--ink-soft); font-family: var(--code-font); font-size: 21px; }
-  .matrix .yes { color: var(--grass); font-weight: 800; font-size: 28px; }
-  .matrix .body-type { font: 600 19px var(--body-font); color: var(--water); }
-  .matrix .no { color: #cdbd9c; }
-  .matrix tr.shared-row td, .matrix tr.shared-row th { border-bottom: none; }
-  .ec-side { display: flex; flex-direction: column; gap: 22px; }
-  .ec-side h3 { margin-bottom: 10px; font-size: 30px; }
-  .ec-side pre.code { font-size: 19.5px; padding: 18px 22px; }
-
-  /* ---------- Slide: how we use Bagel ---------- */
-  .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 30px; margin-top: 26px; }
-  .flow-step { padding: 22px 30px 24px; }
-  .flow-step h3 { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; font-size: 28px; color: var(--ink); }
-  .flow-step h3 .num {
-    width: 46px; height: 46px; border-radius: 50%; flex: none;
-    display: grid; place-items: center;
-    background: var(--wood); color: var(--parchment); font-size: 24px;
-  }
-  .flow-step h3 .where { margin-left: auto; font: 500 18px var(--code-font); color: var(--ink-soft); white-space: nowrap; }
-  .flow-step p { margin: 0 0 12px; font-size: 22px; line-height: 1.35; color: var(--ink-soft); }
-  .flow-step pre.code { font-size: 19px; padding: 14px 20px; }
-  .footnote {
-    margin-top: 20px; padding: 16px 28px;
-    border-radius: 18px; background: var(--parchment-deep);
-    font-size: 23px; line-height: 1.45; color: var(--ink);
-  }
-
-  /* ---------- Slide: component storage ---------- */
-  .stores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 28px; }
-  .store { display: flex; flex-direction: column; padding: 26px 32px 26px; }
-  .store h3 { font-size: 40px; margin-bottom: 4px; }
-  .store .lead { font-size: 24px; line-height: 1.35; color: var(--ink-soft); margin: 0 0 16px; min-height: 64px; }
-  .store pre.code { font-size: 20px; padding: 14px 20px; margin-bottom: 20px; }
-  .cells { display: flex; gap: 6px; margin-bottom: 6px; }
-  .cells div {
-    width: 50px; height: 50px; border-radius: 8px;
-    display: grid; place-items: center;
-    font: 700 19px var(--code-font);
-  }
-  .cells .full { background: var(--wood); color: var(--parchment); }
-  .cells .empty { background: repeating-linear-gradient(135deg, #efe3c8 0 6px, #e4d4b1 6px 12px); color: #a48d6a; }
-  .cells .bit0 { background: #efe3c8; color: #a48d6a; }
-  .cells .bit1 { background: var(--layer-red); color: #fff; }
-  .cells-label { font-size: 19px; color: var(--ink-soft); margin-bottom: 14px; }
-  .store dl { margin: 6px 0 0; font-size: 23px; line-height: 1.4; }
-  .store dt { font: 700 22px var(--heading-font); color: var(--wood); margin-top: 12px; }
-  .store dd { margin: 2px 0 0; color: var(--ink-soft); }
-  .store .uses { margin-top: auto; padding-top: 16px; border-top: 3px dashed var(--parchment-deep); font-family: var(--code-font); font-size: 19px; color: var(--ink); line-height: 1.5; }
-  .store .uses b { font-family: var(--heading-font); font-size: 21px; color: var(--wood); display: block; margin-bottom: 4px; }
-
-  /* ---------- Slide: one frame ---------- */
-  .frame { display: grid; grid-template-columns: 1fr 1.55fr 1fr; gap: 26px; margin-top: 36px; align-items: start; }
-  .phase { padding: 26px 26px 28px; }
-  .phase h3 { font-size: 30px; margin-bottom: 4px; color: var(--ink); }
-  .phase .when { font-size: 22px; color: var(--ink-soft); margin-bottom: 18px; }
-  .phase.sim { background: #fff4dc; border-color: #f3b65c; }
-  .systems { display: flex; flex-direction: column; gap: 9px; }
-  .phase.sim .systems { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(6, auto); gap: 9px 14px; }
-  .sys {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 14px; border-radius: 12px;
-    background: var(--parchment); border: 2px solid var(--parchment-deep);
-    font: 600 22px var(--body-font); color: var(--ink);
-  }
-  .sys i { font-style: normal; font: 700 18px var(--code-font); color: var(--ink-soft); width: 26px; }
-  .sys .b2 {
-    margin-left: auto; padding: 1px 9px; border-radius: 999px;
-    background: var(--water); color: #fff; font: 700 15px var(--body-font);
-  }
-  .frame-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 24px; }
-  .frame-notes pre.code { font-size: 20px; padding: 16px 22px; }
-  .owner { font-size: 24px; line-height: 1.5; color: var(--ink-soft); padding: 4px 6px; }
-  .owner b { color: var(--ink); }
-
-  /* ---------- Slide: one hit ---------- */
-  .hit-visual { display: flex; align-items: center; gap: 22px; margin: 26px 0 8px; font: 700 28px var(--heading-font); color: var(--wood); }
-  .hit-visual .bloon { width: 78px; height: 78px; }
-  .hit-visual .small .bloon { width: 66px; height: 66px; }
-  .hit-visual .pair { display: flex; gap: 4px; }
-  .hit-visual .dart { width: 18px; height: 54px; background: url("images/projectile_dart.png") center / contain no-repeat; transform: rotate(-90deg); margin: 0 18px; }
-  .hit-visual .caption { font: 500 24px var(--body-font); color: var(--ink-soft); margin-left: 12px; }
-  .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px; margin-top: 22px; position: relative; }
-  .stage-card { position: relative; padding: 26px 26px 26px; display: flex; flex-direction: column; }
-  .stage-card + .stage-card::before {
-    content: "→"; position: absolute; left: -38px; top: 34px;
-    font: 700 34px var(--heading-font); color: var(--wood-light);
-  }
-  .stage-card h3 { font-size: 27px; margin-bottom: 2px; color: var(--ink); }
-  .stage-card .tag-line { font: 600 20px var(--code-font); color: var(--water); margin-bottom: 14px; }
-  .stage-card ul { margin: 0 0 16px; padding-left: 22px; font-size: 23px; line-height: 1.4; color: var(--ink-soft); }
-  .stage-card li { margin-bottom: 6px; }
-  .stage-card pre.code { margin-top: auto; font-size: 17.5px; padding: 14px 16px; }
-  .why-row { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 26px; }
-  .why-row div { padding: 18px 26px; border-radius: 18px; background: var(--parchment-deep); font-size: 24px; line-height: 1.45; }
-  .why-row b { color: var(--wood); }
-
-  /* ---------- Slide: evaluation ---------- */
-  .eval-grid { display: grid; grid-template-columns: 650px 1fr; gap: 36px; margin-top: 36px; }
-  .setup { padding: 32px 36px; }
-  .setup ul { margin: 0; padding-left: 26px; font-size: 25px; line-height: 1.45; color: var(--ink-soft); }
-  .setup li { margin-bottom: 12px; }
-  .setup b { color: var(--ink); }
-  .results { display: flex; flex-direction: column; gap: 24px; }
-  .chart-panel { padding: 28px 36px 24px; }
-  .chart-panel h3 { margin-bottom: 4px; font-size: 28px; color: var(--ink); }
-  .chart-panel .sub { font-size: 21px; color: var(--ink-soft); margin-bottom: 14px; }
-  .chart-panel svg { display: block; }
-  .chart-panel svg text { font-family: var(--body-font); }
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .tile { padding: 20px 24px; }
-  .tile .value { font: 700 46px var(--heading-font); color: var(--ink); }
-  .tile .value small { font-size: 26px; color: var(--ink-soft); }
-  .tile .label { font-size: 20px; line-height: 1.35; color: var(--ink-soft); margin-top: 4px; }
-
-  /* ---------- Slide: trade-offs ---------- */
-  .tradeoffs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 32px; margin-top: 38px; }
-  .tradeoff { padding: 28px 34px; }
-  .tradeoff h3 { font-size: 29px; color: var(--ink); margin-bottom: 14px; }
-  .tradeoff dl { margin: 0; display: grid; grid-template-columns: 92px 1fr; gap: 8px 14px; font-size: 23px; line-height: 1.4; }
-  .tradeoff dt { font: 700 20px var(--heading-font); color: var(--wood-light); padding-top: 3px; }
-  .tradeoff dd { margin: 0; color: var(--ink-soft); }
-
-  /* ---------- Slide: summary ---------- */
-  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 40px; }
-  .summary .panel { padding: 32px 36px; }
-  .summary h3 { font-size: 32px; color: var(--ink); }
-  .summary ul { margin: 0; padding-left: 26px; font-size: 25px; line-height: 1.45; color: var(--ink-soft); }
-  .summary li { margin-bottom: 12px; }
-  .summary b { color: var(--ink); }
-  .thanks { margin-top: 44px; display: flex; align-items: center; gap: 30px; }
-  .thanks h3 { font-size: 52px; color: var(--ink); }
-
-  /* ---------- Deck chrome ---------- */
-  .counter {
-    position: absolute; right: 48px; bottom: 30px;
-    font: 600 24px var(--body-font);
-    color: var(--ink-soft);
-  }
-  .title-slide .counter { display: none; }
-
-  /* Speaker notes (Hebrew), hidden unless toggled with N. Never part of the slide itself. */
-  .notes { display: none; }
-  .notes-panel {
-    position: fixed; left: 0; right: 0; bottom: 0;
-    max-height: 40vh; overflow: auto;
-    padding: 18px 28px;
-    background: rgba(18, 12, 7, .94);
-    color: #f1e6cf;
-    font: 18px/1.6 var(--body-font);
-    direction: rtl; text-align: right;
-    border-top: 3px solid var(--layer-yellow);
-    display: none;
-    z-index: 10;
-  }
-  .notes-panel.open { display: block; }
-  .notes-panel ul { margin: 0; padding-inline-start: 22px; }
-
-  /* Previous / next buttons at the window edges, outside the slide. */
-  .nav-button {
-    position: fixed; top: 50%; z-index: 5;
-    width: 60px; height: 60px; margin-top: -30px; padding: 0 0 6px;
-    border: 2px solid rgba(247, 238, 219, .55); border-radius: 50%;
-    background: rgba(36, 24, 14, .7); color: #f7eedb;
-    font: 700 44px/1 var(--body-font);
-    cursor: pointer; opacity: .6;
-    transition: opacity .15s, background .15s;
-  }
-  .nav-button:hover, .nav-button:focus-visible { opacity: 1; background: rgba(91, 58, 31, .95); outline: none; }
-  .nav-button[hidden] { display: none; }
-  #previousSlide { left: 16px; }
-  #nextSlide { right: 16px; }
-
-  @media print {
-    @page { size: 1920px 1080px; margin: 0; }
-    html, body { overflow: visible; height: auto; background: none; }
-    .stage { position: static; transform: none !important; }
-    .slide { position: relative; display: block; page-break-after: always; break-after: page; width: 1920px; height: 1080px; }
-    .notes-panel, .nav-button { display: none !important; }
-  }
-</style>
+<link rel="stylesheet" href="deck.css">
 </head>
 <body>
 <main class="stage" id="stage">
-
-  <!-- 1. Title -->
+  <!-- Title -->
   <section class="slide title-slide" data-title="Bloons TD — ECS">
     <div class="content">
       <div class="kicker">ECS COURSE · ASSIGNMENT 3</div>
@@ -506,7 +29,7 @@
     </aside>
   </section>
 
-  <!-- 2. Game logic -->
+  <!-- Game logic -->
   <section class="slide content-slide" data-title="Game Logic">
     <div class="kicker">THE RULES WE IMPLEMENTED</div>
     <h2>Game Logic</h2>
@@ -537,7 +60,7 @@
         <div class="cost-label">Lives lost when it escapes = every layer still inside it</div>
         <ul class="rules">
           <li><b>One hit removes one layer:</b> the bloon is destroyed and its children take its place on the path.</li>
-          <li><b>Inner layers are faster:</b> a red is three times as fast as a white.</li>
+          <li><b>Inner layers are faster:</b> a red <span class="bloon mini red"></span> is three times as fast as a white <span class="bloon mini white"></span>.</li>
         </ul>
       </div>
     </div>
@@ -551,7 +74,7 @@
         <li>הצבה: יבשה רק על דשא, סירות רק בתוך אגם. אסור על המסלול, ביער או על סלע או שיח. את זה בודק Box2D, נראה בהמשך.</li>
         <li>כלכלה: $1 לכל שכבה שמתפוצצת, ובונוס בסוף כל סיבוב (90 + 15 × מספר הסיבוב).</li>
         <li>שכבות: פגיעה אחת מורידה שכבה אחת. בפועל הבלון נמחק ונוצרים במקומו ילדים: לבן ל־4 שחורים, שחור ל־4 צהובים, צהוב ל־2 כחולים, כחול לאדום.</li>
-        <li>מחיר בריחה = כל השכבות שנשארו בתוכו. צהוב: 1 + 2 × (כחול = 2) = 5. הקומפיילר מחשב את הטבלה הזו (LEAK_COSTS), ונראה את זה בשקופית הרכיבים.</li>
+        <li>מחיר בריחה = כל השכבות שנשארו בתוכו. צהוב: 1 + 2 × (כחול = 2) = 5. הקומפיילר מחשב את הטבלה הזו (LEAK_COSTS). אם ישאל: שקופית B1 בנספח.</li>
         <li>אדום זז 240 פיקסלים בשנייה, לבן 80.</li>
         <li>מעבר: "עכשיו נראה את זה חי."</li>
       </ul>
@@ -567,7 +90,7 @@
       <li><b>Shop card:</b> hover a tower to see what it does</li>
       <li><b>Placement:</b> red ring on the path, green on grass, a boat in a lake</li>
       <li><b>Start a round</b> and watch the towers aim ahead of the bloons</li>
-      <li><b>Layers:</b> a yellow bloon splits into two blues</li>
+      <li><b>Layers:</b> a yellow <span class="bloon mini yellow"></span> splits into two blues <span class="bloon mini blue"></span><span class="bloon mini blue"></span></li>
       <li><b>F1:</b> the Box2D shapes behind the map</li>
       <li><b>Restart</b> dialog: the game pauses while it is open</li>
     </ol>
@@ -585,203 +108,85 @@
     </aside>
   </section>
 
-  <!-- 3. ECS principles -->
-  <section class="slide content-slide" data-title="ECS Principles We Followed">
+  <!-- ECS in our game -->
+  <section class="slide content-slide" data-title="ECS in Our Game">
     <div class="kicker">HOW THE CODE IS ORGANIZED</div>
-    <h2>ECS Principles We Followed</h2>
-    <div class="pillars">
-      <div class="panel pillar">
-        <h3>Entity <span>= an id</span></h3>
-        <p>No class and no code. A bloon is whatever components carry its id.</p>
-<pre class="code"><span class="kw">struct</span> <span class="ty">Entity</span> {
-    <span class="ty">EntityId</span> id;
-};  <span class="cm">// bagel.h</span>
-
-<span class="cm">// a bloon = Bloon + PathFollower</span>
-<span class="cm">//   + Position + Sprite + Body</span></pre>
+    <h2>ECS in Our Game</h2>
+    <div class="recipes">
+      <div class="panel recipe">
+        <header><div class="bloon yellow"></div><h3>A bloon<small>just an id</small></h3></header>
+        <div class="chips"><span>Position</span><span>Sprite</span><span class="body">Body</span><span>Bloon</span><span>PathFollower</span></div>
       </div>
-      <div class="panel pillar">
-        <h3>Component <span>= data</span></h3>
-        <p>Plain structs, no methods. 28 types, all trivially copyable.</p>
-<pre class="code"><span class="kw">struct</span> <span class="ty">PathFollower</span> {
-    <span class="kw">int</span>   segment;
-    <span class="kw">float</span> distance;
-    <span class="kw">float</span> speedPixelsPerSecond;
-};</pre>
+      <div class="panel recipe">
+        <header><div class="monkey"></div><h3>A tower<small>just an id</small></h3></header>
+        <div class="chips"><span>Position</span><span>Sprite</span><span class="body">Body</span><span>Tower</span><span>Cooldown</span><span>Target</span></div>
       </div>
-      <div class="panel pillar">
-        <h3>System <span>= logic</span></h3>
-        <p>Static functions with no state. 22 systems, each finds its entities by a component mask.</p>
-<pre class="code"><span class="kw">struct</span> <span class="ty">LifetimeSystem</span> {
-    <span class="kw">static void</span> <span class="fn">update</span>(
-        <span class="kw">float</span> stepSeconds);
-};</pre>
+      <div class="panel recipe">
+        <header><div class="icon">$</div><h3>The player<small>just an id</small></h3></header>
+        <div class="chips"><span>Wallet</span><span>Lives</span><span>BuildMode</span></div>
       </div>
     </div>
+    <div class="ecs-lines">
+      <div><b>Entity = an id</b>No class. A bloon is whatever components carry its id.</div>
+      <div><b>Component = data</b>Plain structs with no methods. 28 types.</div>
+      <div><b>System = logic</b>22 systems with no state. Each finds its entities by their components.</div>
+    </div>
     <div class="rules-row">
-      <div class="rule"><b>Created in factories</b><span>Only <code class="inline">src/entities/</code> creates entities, e.g. <code class="inline">createBloon</code>.</span></div>
-      <div class="rule"><b>Destroyed by a tag</b><span>Systems add <code class="inline">DestroyRequest</code>. Only CleanupSystem destroys.</span></div>
-      <div class="rule"><b>Events are tags</b><span><code class="inline">Popped</code>, <code class="inline">ReachedExit</code>: added by one system, consumed by another.</span></div>
-      <div class="rule"><b>No globals</b><span>Money and lives live on a Player entity. Game rules live in <code class="inline">constexpr</code> tables.</span></div>
+      <div class="rule"><b>Created in factories</b><span>Only <code class="inline">src/entities/</code> creates entities.</span></div>
+      <div class="rule"><b>Destroyed by a tag</b><span>Systems add <code class="inline">DestroyRequest</code>. Only Cleanup destroys.</span></div>
+      <div class="rule"><b>Events are tags</b><span><code class="inline">Popped</code> is added by one system, consumed by another.</span></div>
+      <div class="rule"><b>No globals</b><span>Money and lives live on the Player entity.</span></div>
     </div>
     <aside class="notes">
       <ul>
         <li>שלושת העקרונות: ישות היא רק מספר (id), רכיב הוא רק נתונים, מערכת היא רק לוגיקה.</li>
-        <li>ישות: אין מחלקה Bloon. "בלון" הוא id שיש לו את הרכיבים Bloon, PathFollower, Position, Sprite ו־Body.</li>
-        <li>רכיב: struct פשוט בלי פונקציות. כל 28 הרכיבים trivially copyable, ו־static_assert ב־components.h בודק את זה. הסיבה: המנוע שומר רכיבים במערכים שמנוהלים ב־malloc/realloc, ולכן אסור std::string או std::vector בתוכם.</li>
-        <li>מערכת: struct עם פונקציה סטטית update בלבד, בלי משתנים. כל המצב נמצא ברכיבים. כל מערכת מוצאת את הישויות שלה לפי מסכת רכיבים (נראה בשקופית 5).</li>
-        <li>יצירה: רק פונקציות ב־src/entities יוצרות ישויות. הן רק מרכיבות רכיבים מהטבלאות ולא מחליטות החלטות משחק.</li>
-        <li>מחיקה: מערכת שרוצה למחוק מוסיפה תגית DestroyRequest. רק CleanupSystem מוחקת בפועל, בסוף הצעד: קודם הגוף ב־Box2D ואז הישות. כך אף מערכת לא מוחקת ישות שמערכת אחרת עוד עובדת עליה.</li>
-        <li>אירועים: Popped מוסיפה CollisionSystem וצורכת PopSystem. ReachedExit מוסיפה PathMovementSystem וצורכת LeakSystem.</li>
-        <li>אין משתנים גלובליים: הכסף והחיים ברכיבים Wallet ו־Lives של ישות Player, מצב הסיבוב ב־Level, והעכבר בישות Cursor. רק הקבועים של המשחק נמצאים בטבלאות constexpr ב־src/data.</li>
+        <li>הכרטיסים: אין מחלקה Bloon. "בלון" הוא id שיש לו את הרכיבים האלה. מגדל הוא id עם רכיבים אחרים. Body (בכחול) הוא הגוף ב־Box2D.</li>
+        <li>השחקן הוא ישות בלי מיקום ובלי ציור: היא רק מחזיקה כסף, חיים ומצב בנייה. כך אין משתנים גלובליים.</li>
+        <li>רכיב: struct פשוט בלי פונקציות. כל 28 הרכיבים trivially copyable (המנוע מעתיק אותם עם malloc/realloc), ו־static_assert בודק את זה.</li>
+        <li>מערכת: struct עם פונקציה סטטית update בלבד. כל מערכת מוצאת את הישויות שלה לפי מסכת רכיבים.</li>
+        <li>יצירה רק ב־factories. מחיקה: מערכת מוסיפה DestroyRequest, ורק CleanupSystem מוחקת בסוף הצעד.</li>
+        <li>אירועים: Popped מוסיפה CollisionSystem וצורכת PopSystem. נראה את זה בשקופית "One Hit".</li>
+        <li>אם ישאל על כל סוגי הישויות או על איך המנוע עובד מבפנים: בנספח (Entities and Components, How We Use Bagel).</li>
       </ul>
     </aside>
   </section>
-
-  <!-- 4. Entities and components -->
-  <section class="slide content-slide" data-title="Entities and Components">
-    <div class="kicker">WHAT EACH ENTITY IS MADE OF</div>
-    <h2>Entities and Components</h2>
-    <div class="ec-grid">
-      <div class="panel" style="padding: 22px 30px 18px;">
-        <table class="matrix">
-          <thead>
-            <tr><th style="text-align:left">Entity</th><th>Position</th><th>Sprite</th><th>Body</th><th style="text-align:left">Its own components</th></tr>
-          </thead>
-          <tbody>
-            <tr><th>Bloon</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">kinematic</td><td class="own">Bloon, PathFollower</td></tr>
-            <tr><th>Tower</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">static</td><td class="own">Tower, Cooldown, Target</td></tr>
-            <tr><th>Projectile</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">dynamic sensor</td><td class="own">Projectile, Lifetime</td></tr>
-            <tr><th>Effect</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Animation, Lifetime</td></tr>
-            <tr><th>Level</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">RoundState, Spawner, PhysicsWorld</td></tr>
-            <tr><th>Player</th><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="own">Wallet, Lives, BuildMode</td></tr>
-            <tr><th>Cursor</th><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="own">Pointer</td></tr>
-            <tr class="shared-row"><th>Button</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Button</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="ec-side">
-        <div>
-          <h3>State on the entity, rules in a table</h3>
-<pre class="code"><span class="cm">// per tower: only what can differ</span>
-<span class="kw">struct</span> <span class="ty">Tower</span>    { <span class="ty">TowerKind</span> kind; };
-<span class="kw">struct</span> <span class="ty">Cooldown</span> { <span class="kw">float</span> remainingSeconds; };
-<span class="kw">struct</span> <span class="ty">Target</span>   { <span class="ty">EntityId</span> bloon; };
-
-<span class="cm">// per kind: price, range, cooldown, ...</span>
-<span class="kw">constexpr</span> <span class="ty">TowerDefinition</span> TOWERS[] = {
-  {Land, <span class="nu">200</span>, <span class="nu">255.0f</span>, <span class="nu">0.80f</span>, Dart, ...},
-  ...
-};</pre>
-        </div>
-        <div>
-          <h3>Derived values: computed by the compiler</h3>
-<pre class="code"><span class="kw">constexpr</span> <span class="kw">auto</span> LEAK_COSTS = <span class="fn">computeLeakCosts</span>();
-<span class="kw">static_assert</span>(<span class="fn">leakCost</span>(White) == <span class="nu">85</span>);</pre>
-        </div>
-      </div>
-    </div>
-    <aside class="notes">
-      <ul>
-        <li>הטבלה: כל שורה היא סוג ישות, וכל עמודה רכיב. Position ו־Sprite משותפים כמעט לכולם, ולכן RenderSystem מציירת הכל באותה לולאה.</li>
-        <li>Body: לבלון גוף קינמטי (אנחנו מזיזים אותו), למגדל סטטי, ולקליע דינמי עם sensor (Box2D מזיז אותו ומדווח על פגיעות).</li>
-        <li>ישות Player בלי Position ובלי Sprite: היא רק מחזיקה כסף, חיים ומצב בנייה. כך אין משתנים גלובליים.</li>
-        <li>לא כל 12 הסוגים בטבלה: Decoration היא Button בלי רכיב Button, ויש גם תצוגה מקדימה, כרטיס חנות וחלונות.</li>
-        <li>מצב מול כללים: על המגדל שמור רק מה ששונה ממגדל אחר מאותו סוג: הסוג, הזמן עד הירייה הבאה, והמטרה. המחיר, הטווח וזמן הטעינה נקראים מהטבלה TOWERS לפי הסוג. אין עותק שלהם על הישות.</li>
-        <li>ערכים נגזרים: מחיר הבריחה של כל שכבה מחושב פעם אחת בזמן קומפילציה. רק משתנה constexpr מחייב את הקומפיילר לחשב, ו־static_assert מוודא את התוצאה (D49).</li>
-      </ul>
-    </aside>
-  </section>
-
-  <!-- 5. How we use Bagel -->
-  <section class="slide content-slide" data-title="How We Use Bagel">
-    <div class="kicker">FOLLOWING ONE BLOON THROUGH THE ENGINE</div>
-    <h2>How We Use Bagel</h2>
-    <div class="flow">
-      <div class="panel flow-step">
-        <h3><span class="num">1</span>A factory builds the bloon<span class="where">entities/bloon.cpp</span></h3>
-        <p>Only factories create entities. They read the layer’s row and add components.</p>
-<pre class="code"><span class="ty">Entity</span> bloon = <span class="fn">createEntityChecked</span>();
-<span class="fn">addComponent</span>(bloon, <span class="ty">Position</span>{x, y});
-<span class="fn">addComponent</span>(bloon, <span class="ty">Bloon</span>{layer});
-<span class="fn">addComponent</span>(bloon, follower);  <span class="cm">// PathFollower</span></pre>
-      </div>
-      <div class="panel flow-step">
-        <h3><span class="num">2</span>The engine sets a mask bit<span class="where">engine/bagel.h</span></h3>
-        <p>One bit per component type, then the value goes to that type’s store.</p>
-<pre class="code">_masks[e.id].<span class="fn">set</span>(<span class="ty">ComponentInfo</span>&lt;T&gt;::Index);
-_changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log for queries</span>
-<span class="ty">StoreType</span>&lt;T&gt;::<span class="ty">Type</span>::<span class="fn">add</span>(e, val);</pre>
-      </div>
-      <div class="panel flow-step">
-        <h3><span class="num">3</span>We choose the store<span class="where">components/components.h</span></h3>
-        <p>One specialization per component, all in one header, so every file agrees.</p>
-<pre class="code"><span class="kw">template</span> &lt;&gt; <span class="kw">struct</span> <span class="ty">StoreType</span>&lt;<span class="ty">PathFollower</span>&gt; {
-    <span class="kw">using</span> <span class="ty">Type</span> = <span class="ty">DenseStore</span>&lt;<span class="ty">PathFollower</span>&gt;;
-};</pre>
-      </div>
-      <div class="panel flow-step">
-        <h3><span class="num">4</span>A system finds it<span class="where">path_movement_system.cpp</span></h3>
-        <p>By mask: built once, then every step it visits the matching entities.</p>
-<pre class="code"><span class="kw">static const</span> <span class="ty">Mask</span> mask = <span class="fn">maskOf</span>&lt;<span class="ty">Position</span>, <span class="ty">PathFollower</span>&gt;();
-<span class="fn">forEachEntity</span>(mask, [&amp;](<span class="ty">Entity</span> bloon) {
-    <span class="ty">PathFollower</span>&amp; f = <span class="fn">component</span>&lt;<span class="ty">PathFollower</span>&gt;(bloon);
-    f.distance += f.speedPixelsPerSecond * step; ...</pre>
-      </div>
-    </div>
-    <div class="footnote"><b>Iteration:</b> we run on the lecture 8 engine but kept our <code class="inline">forEachEntity</code>: it tests the mask of every issued id. Ids are recycled, so the scan stays short: <b>722 ids</b> at a peak of <b>671 live entities</b> in our load test.</div>
-    <aside class="notes">
-      <ul>
-        <li>נעקוב אחרי בלון אחד מהיצירה ועד שמערכת מוצאת אותו.</li>
-        <li>1. createBloon ב־src/entities: מבקשת id מהמנוע ומוסיפה רכיבים. createEntityChecked רק מוודאת שלא קיבלנו את ה־id ששמור אצלנו כ"אין ישות" (65535).</li>
-        <li>2. addComponent במנוע: מדליק ביט במסכה של הישות לפי האינדקס של סוג הרכיב, ושומר את הערך ב־store שנבחר לסוג. במנוע של הרצאה 8 הוא גם רושם את השינוי ביומן בשביל ה־Query. אנחנו לא משתמשים ב־Query, ולכן CleanupSystem מרוקנת את היומן עם World::flush (D57).</li>
-        <li>3. StoreType: כל ה־specializations נמצאים בקובץ אחד, components.h, וכל קובץ שמשתמש ברכיב כולל רק אותו. אחרת שני קבצים יכלו "לראות" אחסון שונה לאותו רכיב (D30).</li>
-        <li>4. המסכה נבנית בשימוש הראשון (static const מקומי) ולא באתחול סטטי, כי ComponentInfo&lt;T&gt;::Index נקבע באתחול דינמי, ואין סדר מובטח ביניהם.</li>
-        <li>אם ישאל למה לא Query: עדכנו למנוע של הרצאה 8 בשינוי מינימלי, בלי לשנות את הלולאה של כל המערכות. בגלל מחזור ה־ids הסריקה קצרה: ה־id הגבוה ביותר קרוב לשיא הישויות החיות.</li>
-      </ul>
-    </aside>
-  </section>
-
-  <!-- 6. Component storage -->
+  <!-- Component storage -->
   <section class="slide content-slide" data-title="Component Storage in Bagel">
-    <div class="kicker">ONE RULE, THREE STORES (D20)</div>
+    <div class="kicker">ONE RULE, THREE STORES</div>
     <h2>Component Storage in Bagel</h2>
     <div class="stores">
       <div class="panel store">
         <h3>Dense</h3>
         <p class="lead">One array, indexed directly by the entity id.</p>
-<pre class="code">_bag[e.id]</pre>
         <div class="cells"><div class="full">0</div><div class="empty">1</div><div class="full">2</div><div class="full">3</div><div class="empty">4</div><div class="full">5</div><div class="full">6</div></div>
         <div class="cells-label">A slot for every id, used or not</div>
         <dl>
           <dt>Access</dt><dd>One index. The fastest lookup.</dd>
-          <dt>Cost</dt><dd>Memory up to the highest id. No delete: the bit is cleared, the bytes stay.</dd>
+          <dt>Cost</dt><dd>A slot for every id, even ids without it.</dd>
         </dl>
         <div class="uses"><b>Ours (8): components of many entities</b>Position, Sprite, Animation, Lifetime, Body, Bloon, PathFollower, Projectile</div>
       </div>
       <div class="panel store">
         <h3>Sparse</h3>
         <p class="lead">Packed values, plus a map from id to index.</p>
-<pre class="code">_comps[_idToComp[e.id]]</pre>
         <div class="cells"><div class="empty">–</div><div class="full">2</div><div class="empty">–</div><div class="full">0</div><div class="empty">–</div><div class="full">1</div><div class="empty">–</div></div>
         <div class="cells-label">id → index</div>
         <div class="cells"><div class="full">T</div><div class="full">T</div><div class="full">T</div></div>
         <div class="cells-label">values, no gaps</div>
         <dl>
           <dt>Access</dt><dd>Two lookups.</dd>
-          <dt>Cost</dt><dd>Delete swaps in the last value. Only real values are stored.</dd>
+          <dt>Cost</dt><dd>Only real values are stored.</dd>
         </dl>
         <div class="uses"><b>Ours (13): few entities each</b>Tower, Cooldown, Target, Wallet, Lives, RoundState, Button, …</div>
       </div>
       <div class="panel store">
         <h3>Tagged</h3>
         <p class="lead">No data at all: only the bit in the entity’s mask.</p>
-<pre class="code"><span class="kw">static</span> T&amp; <span class="fn">get</span>(<span class="ty">Entity</span>) = <span class="kw">delete</span>;</pre>
         <div class="cells"><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div></div>
         <div class="cells-label">mask bits of one entity</div>
         <dl>
-          <dt>Access</dt><dd>A mask test. Reading data is a compile error.</dd>
-          <dt>Cost</dt><dd>Nothing stored. Add and remove only flip a bit.</dd>
+          <dt>Access</dt><dd>A mask test. There is no data to read.</dd>
+          <dt>Cost</dt><dd>Nothing stored.</dd>
         </dl>
         <div class="uses"><b>Ours (7): events and flags</b>DestroyRequest, Popped, ReachedExit, StartRoundRequest, …</div>
       </div>
@@ -798,7 +203,7 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
     </aside>
   </section>
 
-  <!-- 7. One frame -->
+  <!-- One frame -->
   <section class="slide content-slide" data-title="One Frame: Systems in Order">
     <div class="kicker">22 SYSTEMS, ONE FIXED ORDER</div>
     <h2>One Frame: Systems in Order</h2>
@@ -845,12 +250,8 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
       </div>
     </div>
     <div class="frame-notes">
-<pre class="code">accumulator += <span class="fn">min</span>(frameSeconds, <span class="nu">0.25f</span>);
-<span class="kw">while</span> (accumulator &gt;= STEP) {          <span class="cm">// STEP = 1/60 s</span>
-    <span class="kw">if</span> (<span class="fn">isSimulationRunning</span>()) <span class="fn">runSimulationStep</span>(STEP);
-    accumulator -= STEP;
-}</pre>
-      <div class="owner"><b>Who moves what:</b> the game rules move a bloon (PathMovement) and Physics copies it <b>into</b> Box2D. Box2D moves a projectile and Physics copies it <b>out</b> to <code class="inline">Position</code> for drawing.</div>
+      <div class="owner"><b>Fixed step:</b> the simulation always advances in steps of <b>1/60 s</b>, however fast the screen draws. The same game gives the same result.</div>
+      <div class="owner"><b>Who moves what:</b> our rules move a bloon and Physics copies it <b>into</b> Box2D. Box2D moves a projectile and Physics copies it <b>out</b> for drawing.</div>
     </div>
     <aside class="notes">
       <ul>
@@ -865,7 +266,7 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
     </aside>
   </section>
 
-  <!-- 8. One hit -->
+  <!-- One hit -->
   <section class="slide content-slide" data-title="One Hit, from Collision to Cleanup">
     <div class="kicker">INSIDE ONE SIMULATION STEP</div>
     <h2>One Hit, from Collision to Cleanup</h2>
@@ -874,7 +275,7 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
       <div class="bloon yellow"></div>
       <span>→</span>
       <div class="pair small"><div class="bloon blue"></div><div class="bloon blue"></div></div>
-      <span class="caption">A dart hits a yellow bloon: +$1, and two blues continue on the path.</span>
+      <span class="caption">A dart hits a yellow bloon: +$1, and two blue bloons continue on the path.</span>
     </div>
     <div class="pipeline">
       <div class="panel stage-card">
@@ -882,41 +283,34 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
         <div class="tag-line">b2World_Step</div>
         <ul>
           <li>Box2D moves the dart.</li>
-          <li>Its sensor overlaps the bloon and Box2D records a begin event.</li>
+          <li>The dart touches the bloon. Box2D reports it.</li>
         </ul>
-<pre class="code"><span class="fn">b2World_Step</span>(world, STEP, <span class="nu">4</span>);</pre>
       </div>
       <div class="panel stage-card">
         <h3>Collision</h3>
         <div class="tag-line">adds Popped</div>
         <ul>
           <li>Dart: tag the bloon it touched.</li>
-          <li>Bomb: query a circle, tag every bloon in it.</li>
+          <li>Bomb: tag every bloon in its radius.</li>
           <li>The projectile gets DestroyRequest.</li>
         </ul>
-<pre class="code"><span class="fn">addTag</span>&lt;<span class="ty">Popped</span>&gt;(bloon);
-<span class="fn">addTag</span>&lt;<span class="ty">DestroyRequest</span>&gt;(dart);</pre>
       </div>
       <div class="panel stage-card">
         <h3>Pop</h3>
         <div class="tag-line">consumes Popped</div>
         <ul>
           <li>Pays $1.</li>
-          <li>Creates the children around the parent’s path distance.</li>
-          <li>Adds a pop effect, marks the parent.</li>
+          <li>Creates the children <span class="bloon mini blue"></span><span class="bloon mini blue"></span> on the path.</li>
+          <li>Marks the parent for removal.</li>
         </ul>
-<pre class="code">wallet.money += POP_REWARD;
-<span class="fn">createBloon</span>(world, child, d);  <span class="cm">// ×2</span></pre>
       </div>
       <div class="panel stage-card">
         <h3>Cleanup</h3>
         <div class="tag-line">consumes DestroyRequest</div>
         <ul>
           <li>Destroys the Box2D bodies first.</li>
-          <li>Then the entities: their ids return to the engine for reuse.</li>
+          <li>Then the entities. Their ids are reused.</li>
         </ul>
-<pre class="code"><span class="fn">b2DestroyBody</span>(body);
-<span class="ty">World</span>::<span class="fn">destroyEntity</span>(e);</pre>
       </div>
     </div>
     <div class="why-row">
@@ -935,7 +329,7 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
     </aside>
   </section>
 
-  <!-- 9. Evaluation -->
+  <!-- Evaluation -->
   <section class="slide content-slide" data-title="Evaluation">
     <div class="kicker">MEASURED, NOT ESTIMATED</div>
     <h2>Evaluation</h2>
@@ -1010,8 +404,172 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
     </aside>
   </section>
 
-  <!-- 10. Trade-offs -->
-  <section class="slide content-slide" data-title="Trade-offs We Chose">
+  <!-- Summary -->
+  <section class="slide content-slide" data-title="Summary">
+    <div class="kicker">WHAT WE TAKE AWAY</div>
+    <h2>Summary</h2>
+    <div class="summary">
+      <div class="panel">
+        <h3>What we built</h3>
+        <ul>
+          <li>A full level: <b>10 rounds, 8 towers, 5 bloon layers</b>.</li>
+          <li>Shop, placement on land and water, round bonus, win and loss.</li>
+          <li>Restart, instructions and an F1 Box2D debug view.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>ECS choices</h3>
+        <ul>
+          <li><b>Data-only components</b>, each with a chosen store.</li>
+          <li><b>22 stateless systems</b> in one fixed order.</li>
+          <li>Events and requests as <b>tags</b>. Deferred destruction. No globals.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>What the load test shows</h3>
+        <ul>
+          <li>A step costs <b>about 50 µs</b> in round 10: <b>0.3%</b> of a 60 Hz frame.</li>
+          <li>Step time follows the <b>number of live entities</b>.</li>
+          <li>Process memory is set by the <b>renderer and textures</b>, not by the game state.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="thanks">
+      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h3>Thank you. Questions?</h3>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>מה בנינו: שלב מלא עם כל מה שהמטלה דורשת, מלבד סאונד.</li>
+        <li>מה למדנו על ECS: הפרדה מלאה בין נתונים להתנהגות, בחירת אחסון לפי דפוס הגישה, וסדר מערכות קבוע שקובע את הנכונות.</li>
+        <li>מה למדנו מהעומס: הסימולציה זולה מאוד ביחס לתקציב של פריים, והזיכרון של התהליך נקבע בעיקר על ידי הגרפיקה.</li>
+      </ul>
+    </aside>
+  </section>
+
+
+  <!-- Backup divider -->
+  <section class="slide divider-slide" data-uncounted data-title="Backup Slides">
+    <div class="kicker">ONLY IF ASKED</div>
+    <h2>Backup Slides</h2>
+    <ol class="backup-list">
+      <li><a href="#11"><b>B1</b>Entities and Components</a></li>
+      <li><a href="#12"><b>B2</b>How We Use Bagel</a></li>
+      <li><a href="#13"><b>B3</b>Trade-offs We Chose</a></li>
+    </ol>
+    <aside class="notes">
+      <ul>
+        <li>המצגת עצמה נגמרת בשקופית הסיכום. מכאן רק שקופיות גיבוי, למקרה שהמרצה שואל.</li>
+        <li>B1: אילו רכיבים יש לכל סוג ישות, וטבלאות constexpr. B2: מה קורה בתוך Bagel כשמוסיפים רכיב. B3: ארבע החלטות מימוש מכוונות.</li>
+      </ul>
+    </aside>
+  </section>
+  <!-- Backup 1: entities and components -->
+  <section class="slide content-slide" data-backup data-title="Entities and Components">
+    <div class="kicker">WHAT EACH ENTITY IS MADE OF</div>
+    <h2>Entities and Components</h2>
+    <div class="ec-grid">
+      <div class="panel" style="padding: 22px 30px 18px;">
+        <table class="matrix">
+          <thead>
+            <tr><th style="text-align:left">Entity</th><th>Position</th><th>Sprite</th><th>Body</th><th style="text-align:left">Its own components</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Bloon</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">kinematic</td><td class="own">Bloon, PathFollower</td></tr>
+            <tr><th>Tower</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">static</td><td class="own">Tower, Cooldown, Target</td></tr>
+            <tr><th>Projectile</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">dynamic sensor</td><td class="own">Projectile, Lifetime</td></tr>
+            <tr><th>Effect</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Animation, Lifetime</td></tr>
+            <tr><th>Level</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">RoundState, Spawner, PhysicsWorld</td></tr>
+            <tr><th>Player</th><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="own">Wallet, Lives, BuildMode</td></tr>
+            <tr><th>Cursor</th><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="own">Pointer</td></tr>
+            <tr class="shared-row"><th>Button</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Button</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ec-side">
+        <div>
+          <h3>State on the entity, rules in a table</h3>
+<pre class="code"><span class="cm">// per tower: only what can differ</span>
+<span class="kw">struct</span> <span class="ty">Tower</span>    { <span class="ty">TowerKind</span> kind; };
+<span class="kw">struct</span> <span class="ty">Cooldown</span> { <span class="kw">float</span> remainingSeconds; };
+<span class="kw">struct</span> <span class="ty">Target</span>   { <span class="ty">EntityId</span> bloon; };
+
+<span class="cm">// per kind: price, range, cooldown, ...</span>
+<span class="kw">constexpr</span> <span class="ty">TowerDefinition</span> TOWERS[] = {
+  {Land, <span class="nu">200</span>, <span class="nu">255.0f</span>, <span class="nu">0.80f</span>, Dart, ...},
+  ...
+};</pre>
+        </div>
+        <div>
+          <h3>Derived values: computed by the compiler</h3>
+<pre class="code"><span class="kw">constexpr</span> <span class="kw">auto</span> LEAK_COSTS = <span class="fn">computeLeakCosts</span>();
+<span class="kw">static_assert</span>(<span class="fn">leakCost</span>(White) == <span class="nu">85</span>);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>הטבלה: כל שורה היא סוג ישות, וכל עמודה רכיב. Position ו־Sprite משותפים כמעט לכולם, ולכן RenderSystem מציירת הכל באותה לולאה.</li>
+        <li>Body: לבלון גוף קינמטי (אנחנו מזיזים אותו), למגדל סטטי, ולקליע דינמי עם sensor (Box2D מזיז אותו ומדווח על פגיעות).</li>
+        <li>ישות Player בלי Position ובלי Sprite: היא רק מחזיקה כסף, חיים ומצב בנייה. כך אין משתנים גלובליים.</li>
+        <li>לא כל 12 הסוגים בטבלה: Decoration היא Button בלי רכיב Button, ויש גם תצוגה מקדימה, כרטיס חנות וחלונות.</li>
+        <li>מצב מול כללים: על המגדל שמור רק מה ששונה ממגדל אחר מאותו סוג: הסוג, הזמן עד הירייה הבאה, והמטרה. המחיר, הטווח וזמן הטעינה נקראים מהטבלה TOWERS לפי הסוג. אין עותק שלהם על הישות.</li>
+        <li>ערכים נגזרים: מחיר הבריחה של כל שכבה מחושב פעם אחת בזמן קומפילציה. רק משתנה constexpr מחייב את הקומפיילר לחשב, ו־static_assert מוודא את התוצאה (D49).</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Backup 2: how we use Bagel -->
+  <section class="slide content-slide" data-backup data-title="How We Use Bagel">
+    <div class="kicker">FOLLOWING ONE BLOON THROUGH THE ENGINE</div>
+    <h2>How We Use Bagel</h2>
+    <div class="flow">
+      <div class="panel flow-step">
+        <h3><span class="num">1</span>A factory builds the bloon<span class="where">entities/bloon.cpp</span></h3>
+        <p>Only factories create entities. They read the layer’s row and add components.</p>
+<pre class="code"><span class="ty">Entity</span> bloon = <span class="fn">createEntityChecked</span>();
+<span class="fn">addComponent</span>(bloon, <span class="ty">Position</span>{x, y});
+<span class="fn">addComponent</span>(bloon, <span class="ty">Bloon</span>{layer});
+<span class="fn">addComponent</span>(bloon, follower);  <span class="cm">// PathFollower</span></pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">2</span>The engine sets a mask bit<span class="where">engine/bagel.h</span></h3>
+        <p>One bit per component type, then the value goes to that type’s store.</p>
+<pre class="code">_masks[e.id].<span class="fn">set</span>(<span class="ty">ComponentInfo</span>&lt;T&gt;::Index);
+_changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log for queries</span>
+<span class="ty">StoreType</span>&lt;T&gt;::<span class="ty">Type</span>::<span class="fn">add</span>(e, val);</pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">3</span>We choose the store<span class="where">components/components.h</span></h3>
+        <p>One specialization per component, all in one header, so every file agrees.</p>
+<pre class="code"><span class="kw">template</span> &lt;&gt; <span class="kw">struct</span> <span class="ty">StoreType</span>&lt;<span class="ty">PathFollower</span>&gt; {
+    <span class="kw">using</span> <span class="ty">Type</span> = <span class="ty">DenseStore</span>&lt;<span class="ty">PathFollower</span>&gt;;
+};</pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">4</span>A system finds it<span class="where">path_movement_system.cpp</span></h3>
+        <p>By mask: built once, then every step it visits the matching entities.</p>
+<pre class="code"><span class="kw">static const</span> <span class="ty">Mask</span> mask = <span class="fn">maskOf</span>&lt;<span class="ty">Position</span>, <span class="ty">PathFollower</span>&gt;();
+<span class="fn">forEachEntity</span>(mask, [&amp;](<span class="ty">Entity</span> bloon) {
+    <span class="ty">PathFollower</span>&amp; f = <span class="fn">component</span>&lt;<span class="ty">PathFollower</span>&gt;(bloon);
+    f.distance += f.speedPixelsPerSecond * step; ...</pre>
+      </div>
+    </div>
+    <div class="footnote"><b>Iteration:</b> we run on the lecture 8 engine but kept our <code class="inline">forEachEntity</code>: it tests the mask of every issued id. Ids are recycled, so the scan stays short: <b>722 ids</b> at a peak of <b>671 live entities</b> in our load test.</div>
+    <aside class="notes">
+      <ul>
+        <li>נעקוב אחרי בלון אחד מהיצירה ועד שמערכת מוצאת אותו.</li>
+        <li>1. createBloon ב־src/entities: מבקשת id מהמנוע ומוסיפה רכיבים. createEntityChecked רק מוודאת שלא קיבלנו את ה־id ששמור אצלנו כ"אין ישות" (65535).</li>
+        <li>2. addComponent במנוע: מדליק ביט במסכה של הישות לפי האינדקס של סוג הרכיב, ושומר את הערך ב־store שנבחר לסוג. במנוע של הרצאה 8 הוא גם רושם את השינוי ביומן בשביל ה־Query. אנחנו לא משתמשים ב־Query, ולכן CleanupSystem מרוקנת את היומן עם World::flush (D57).</li>
+        <li>3. StoreType: כל ה־specializations נמצאים בקובץ אחד, components.h, וכל קובץ שמשתמש ברכיב כולל רק אותו. אחרת שני קבצים יכלו "לראות" אחסון שונה לאותו רכיב (D30).</li>
+        <li>4. המסכה נבנית בשימוש הראשון (static const מקומי) ולא באתחול סטטי, כי ComponentInfo&lt;T&gt;::Index נקבע באתחול דינמי, ואין סדר מובטח ביניהם.</li>
+        <li>אם ישאל למה לא Query: עדכנו למנוע של הרצאה 8 בשינוי מינימלי, בלי לשנות את הלולאה של כל המערכות. בגלל מחזור ה־ids הסריקה קצרה: ה־id הגבוה ביותר קרוב לשיא הישויות החיות.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Backup 3: trade-offs -->
+  <section class="slide content-slide" data-backup data-title="Trade-offs We Chose">
     <div class="kicker">DELIBERATE, AND DOCUMENTED IN docs/decisions.md</div>
     <h2>Trade-offs We Chose</h2>
     <div class="tradeoffs">
@@ -1055,119 +613,12 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
     </aside>
   </section>
 
-  <!-- 11. Summary -->
-  <section class="slide content-slide" data-title="Summary">
-    <div class="kicker">WHAT WE TAKE AWAY</div>
-    <h2>Summary</h2>
-    <div class="summary">
-      <div class="panel">
-        <h3>What we built</h3>
-        <ul>
-          <li>A full level: <b>10 rounds, 8 towers, 5 bloon layers</b>.</li>
-          <li>Shop, placement on land and water, round bonus, win and loss.</li>
-          <li>Restart, instructions and an F1 Box2D debug view.</li>
-        </ul>
-      </div>
-      <div class="panel">
-        <h3>ECS choices</h3>
-        <ul>
-          <li><b>Data-only components</b>, each with a chosen store.</li>
-          <li><b>22 stateless systems</b> in one fixed order.</li>
-          <li>Events and requests as <b>tags</b>. Deferred destruction. No globals.</li>
-        </ul>
-      </div>
-      <div class="panel">
-        <h3>What the load test shows</h3>
-        <ul>
-          <li>A step costs <b>about 50 µs</b> in round 10: <b>0.3%</b> of a 60 Hz frame.</li>
-          <li>Step time follows the <b>number of live entities</b>.</li>
-          <li>Process memory is set by the <b>renderer and textures</b>, not by the game state.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="thanks">
-      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <h3>Thank you. Questions?</h3>
-    </div>
-    <aside class="notes">
-      <ul>
-        <li>מה בנינו: שלב מלא עם כל מה שהמטלה דורשת, מלבד סאונד.</li>
-        <li>מה למדנו על ECS: הפרדה מלאה בין נתונים להתנהגות, בחירת אחסון לפי דפוס הגישה, וסדר מערכות קבוע שקובע את הנכונות.</li>
-        <li>מה למדנו מהעומס: הסימולציה זולה מאוד ביחס לתקציב של פריים, והזיכרון של התהליך נקבע בעיקר על ידי הגרפיקה.</li>
-      </ul>
-    </aside>
-  </section>
 
 </main>
 <div class="notes-panel" id="notesPanel" aria-live="polite"></div>
 <button class="nav-button" id="previousSlide" type="button" aria-label="Previous slide">&#8249;</button>
 <button class="nav-button" id="nextSlide" type="button" aria-label="Next slide">&#8250;</button>
 
-<script>
-  // Minimal deck controller: scale the 1920x1080 stage to the window, keyboard navigation,
-  // on-screen previous / next buttons, slide number in the URL hash, F = fullscreen, N = speaker notes.
-  (function () {
-    const stage = document.getElementById("stage");
-    const slides = Array.from(document.querySelectorAll(".slide"));
-    const notesPanel = document.getElementById("notesPanel");
-    const previousButton = document.getElementById("previousSlide");
-    const nextButton = document.getElementById("nextSlide");
-    let current = 0;
-
-    slides.forEach((slide, index) => {
-      const counter = document.createElement("div");
-      counter.className = "counter";
-      counter.textContent = (index + 1) + " / " + slides.length;
-      slide.appendChild(counter);
-    });
-
-    function fit() {
-      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-      stage.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
-    }
-
-    function show(index) {
-      current = Math.max(0, Math.min(slides.length - 1, index));
-      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
-      const notes = slides[current].querySelector(".notes");
-      notesPanel.innerHTML = notes ? notes.innerHTML : "";
-      document.title = slides[current].dataset.title || "Bloons TD — ECS";
-      previousButton.hidden = current === 0;
-      nextButton.hidden = current === slides.length - 1;
-      if (location.hash !== "#" + (current + 1)) history.replaceState(null, "", "#" + (current + 1));
-    }
-
-    function fromHash() {
-      const number = parseInt(location.hash.slice(1), 10);
-      return Number.isFinite(number) ? number - 1 : 0;
-    }
-
-    document.addEventListener("keydown", (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      switch (event.key) {
-        case "ArrowRight": case "ArrowDown": case "PageDown": case " ": case "Enter":
-          show(current + 1); break;
-        case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace":
-          show(current - 1); break;
-        case "Home": show(0); break;
-        case "End": show(slides.length - 1); break;
-        case "f": case "F":
-          if (document.fullscreenElement) document.exitFullscreen();
-          else document.documentElement.requestFullscreen();
-          break;
-        case "n": case "N": notesPanel.classList.toggle("open"); break;
-        default: return;
-      }
-      event.preventDefault();
-    });
-    previousButton.addEventListener("click", () => { show(current - 1); previousButton.blur(); });
-    nextButton.addEventListener("click", () => { show(current + 1); nextButton.blur(); });
-    window.addEventListener("resize", fit);
-    window.addEventListener("hashchange", () => show(fromHash()));
-
-    fit();
-    show(fromHash());
-  })();
-</script>
+<script src="deck.js"></script>
 </body>
 </html>
