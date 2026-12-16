@@ -1,6 +1,33 @@
 // Short descriptions shown when a system or component is clicked in the Hebrew deck.
 // Keys match the data-info attributes in index-he.html; same content as info-en.js.
+// Code inside Hebrew text is wrapped in U+2066 ... U+2069 (left-to-right isolate) so it keeps its order.
 window.DECK_INFO = {
+  "store:Dense": ["DenseStore · מערך אחד לפי id", "קריאה היא ⁦_bag[e.id]⁩: אינדקס אחד, הגישה המהירה ביותר. יש במערך מקום לכל id עד הגבוה ביותר, גם ל־ids בלי הרכיב. אין לו del: הסרת רכיב רק מכבה את הביט במסכה, והבייטים נשארים עד שה־id ממוחזר. אצלנו לרכיבים שיש להרבה ישויות."],
+  "store:Sparse": ["SparseStore · ערכים צפופים + מיפוי id", "⁦_idToComp⁩ ממפה id למקום שלו ב־⁦_comps⁩, ולכן קריאה היא שני חיפושים. נשמרים רק ערכים אמיתיים. מחיקה מעבירה את הערך האחרון לחור (swap and pop). זה ה־store היחיד עם del, והמנוע רושם אותו כ־deleter. אצלנו לרכיבים שיש למעט ישויות."],
+  "store:Tagged": ["TaggedStore · רק ביט במסכה", "לא שומר כלום: התגית היא הביט במסכה של הישות. ⁦get()⁩ מוגדר כ־delete, ולכן ניסיון לקרוא נתונים מתגית נכשל בקומפילציה. הוספה והסרה רק משנות ביט. אצלנו לאירועים, בקשות ודגלים."],
+
+  "component:Animation": ["Animation · Dense", "מנגן את הפריימים של גיליון האנימציה פעם אחת, מהראשון עד האחרון. יש אותו לאפקטים."],
+  "component:Lifetime": ["Lifetime · Dense", "הזמן שנשאר עד שהישות נמחקת: קליעים ואפקטים."],
+  "component:Projectile": ["Projectile · Dense", "איזה קליע זה. המהירות, הרדיוס והפיצוץ נקראים מהטבלה PROJECTILES. הקליע נעלם בפגיעה הראשונה (D14)."],
+  "component:Pointer": ["Pointer · Sparse", "מצב העכבר והמקלדת בפריים הנוכחי, בקואורדינטות לוגיות. נכתב רק על ידי InputSystem. ישות אחת: הסמן."],
+  "component:RoundState": ["RoundState · Sparse", "הסיבוב הנוכחי ושלב המשחק: Preparing, ‏Active, ‏Won או Lost. ישות אחת: השלב."],
+  "component:Spawner": ["Spawner · Sparse", "ההתקדמות ביצירת הקבוצות של הסיבוב הנוכחי. ישות אחת: השלב."],
+  "component:PhysicsWorld": ["PhysicsWorld · Sparse", "עולם ה־Box2D של השלב. כיוון שהוא שמור ברכיב, אין עולם גלובלי."],
+  "component:Button": ["Button · Sparse", "מלבן לחיץ שהמרכז שלו ב־Position של הישות. בערך עשר ישויות."],
+  "component:Preview": ["Preview · Sparse", "מגדל־הרפאים שהולך אחרי העכבר במצב בנייה, והאם אפשר להציב אותו במקום שבו הוא נמצא. לכל היותר ישות אחת."],
+  "component:ShopCard": ["ShopCard · Sparse", "כרטיס ההסבר של מגדל אחד בחנות. מוצג רק כשהעכבר מעל הכפתור שלו. שמונה ישויות."],
+  "component:DestroyRequest": ["DestroyRequest · Tagged", "CleanupSystem מוחקת את הישות בסוף הצעד (D09). כל מערכת יכולה להוסיף אותה."],
+  "component:Popped": ["Popped · Tagged (אירוע)", "קליע פגע בבלון בצעד הזה. CollisionSystem מוסיפה, PopSystem צורכת."],
+  "component:ReachedExit": ["ReachedExit · Tagged (אירוע)", "הבלון עבר את סוף המסלול. PathMovementSystem מוסיפה, LeakSystem צורכת."],
+  "component:StartRoundRequest": ["StartRoundRequest · Tagged (בקשה)", "השחקן לחץ Start. RoundStartSystem צורכת."],
+  "component:RestartRequest": ["RestartRequest · Tagged (בקשה)", "השחקן ביקש לשחק שוב. RestartSystem צורכת."],
+  "component:DialogElement": ["DialogElement · Tagged", "מסמן את החלקים של חלון פתוח. חלון פתוח בדיוק כל עוד יש ישויות כאלה, והמשחק עוצר בינתיים (D39)."],
+  "component:PhysicsDebugView": ["PhysicsDebugView · Tagged", "תצוגת הדיבאג של F1 דולקת. היא יושבת על השלב, ולכן Restart מכבה גם אותה."],
+
+  "eval:frame": ["0.3% מפריים", "החציון בסיבוב 10: כ־52 µs לצעד, מתוך 16,667 µs בפריים של 60Hz. במשחק רגיל יש בערך צעד אחד בכל פריים."],
+  "eval:entities": ["207 ישויות חיות", "הגבוה מבין הדגימות, שנלקחו כל 300 פריימים, ולכן השיא האמיתי יכול להיות מעט גבוה יותר. בבדיקת עומס נפרדת הגענו ל־671 ישויות חיות."],
+  "eval:memory": ["120 MiB זיכרון התהליך", "כל התהליך, כולל ה־renderer והטקסטורות, וכבר בגובה הזה בסיבוב 1. בהרצה נפרדת בלי renderer, עם 638 ישויות חיות, התהליך השתמש בכ־9.3 MiB."],
+
   "system:Input": ["InputSystem", "קוראת את אירועי SDL לתוך ישות ה־Cursor (Pointer ו־Position), בקואורדינטות הלוגיות 1920×1080. מחזירה false כשסוגרים את החלון."],
   "system:Button": ["ButtonSystem", "הופכת לחיצות לבקשות: BuildMode, StartRoundRequest, RestartRequest. צובעת באפור כפתורים שאי אפשר להשתמש בהם, ופותחת וסוגרת את החלונות."],
   "system:ShopCard": ["ShopCardSystem", "מציגה את הכרטיס של כפתור החנות שהעכבר מעליו, ומסתירה את השאר. כשחלון פתוח אין כרטיס."],
@@ -18,7 +45,7 @@ window.DECK_INFO = {
   "system:Lifetime": ["LifetimeSystem", "סופרת את ה־Lifetime לאחור. באפס הישות מקבלת DestroyRequest: אפקטים, וקליעים שהחטיאו."],
   "system:RoundEnd": ["RoundEndSystem", "סיבוב פעיל, ה־Spawner סיים ואין בלונים: בונוס כסף, הסיבוב הבא, וחזרה ל־Preparing."],
   "system:GameEnd": ["GameEndSystem", "אין חיים: הפסד (נבדק ראשון). סיבוב 10 הסתיים: ניצחון."],
-  "system:Cleanup": ["CleanupSystem", "מוחקת כל מה שמסומן ב־DestroyRequest: קודם הגופים ב־Box2D, אחר כך עולם ה־Box2D של שלב שנמחק, ובסוף הישויות. מסיימת ב־World::flush()‎ (D57)."],
+  "system:Cleanup": ["CleanupSystem", "מוחקת כל מה שמסומן ב־DestroyRequest: קודם הגופים ב־Box2D, אחר כך עולם ה־Box2D של שלב שנמחק, ובסוף הישויות. מסיימת ב־⁦World::flush()⁩ (D57)."],
   "system:Animation": ["AnimationSystem", "מקדמת את הפריים בגיליון האנימציה לפי הזמן שעבר, ונעצרת בפריים האחרון."],
   "system:Render": ["RenderSystem", "מנקה את המסך ומציירת כל Sprite גלוי, מעבר אחד לכל שכבת ציור."],
   "system:Hud": ["HudSystem", "מציירת כסף, חיים, סיבוב X/10, מחירי החנות (באדום כשאין מספיק כסף) ואת באנר הניצחון או ההפסד."],

@@ -155,40 +155,31 @@
     <div class="kicker">ONE RULE, THREE STORES</div>
     <h2>Component Storage in Bagel</h2>
     <div class="stores">
-      <div class="panel store">
-        <h3>Dense</h3>
+      <div class="panel store dense">
+        <h3 data-info="store:Dense">Dense</h3>
         <p class="lead">One array, indexed directly by the entity id.</p>
         <div class="cells"><div class="full">0</div><div class="empty">1</div><div class="full">2</div><div class="full">3</div><div class="empty">4</div><div class="full">5</div><div class="full">6</div></div>
         <div class="cells-label">A slot for every id, used or not</div>
-        <dl>
-          <dt>Access</dt><dd>One index. The fastest lookup.</dd>
-          <dt>Cost</dt><dd>A slot for every id, even ids without it.</dd>
-        </dl>
-        <div class="uses"><b>Ours (8): components of many entities</b>Position, Sprite, Animation, Lifetime, Body, Bloon, PathFollower, Projectile</div>
+        <div class="cost-line"><b>Access:</b> one index. <b>Cost:</b> a slot for every id.</div>
+        <div class="ours"><div class="ours-title">Ours: 8 components</div><div class="chips"><span data-info="component:Position">Position</span><span data-info="component:Sprite">Sprite</span><span data-info="component:Animation">Animation</span><span data-info="component:Lifetime">Lifetime</span><span data-info="component:Body">Body</span><span data-info="component:Bloon">Bloon</span><span data-info="component:PathFollower">PathFollower</span><span data-info="component:Projectile">Projectile</span></div><div class="ours-why">Many entities have them: bloons, projectiles, effects.</div></div>
       </div>
-      <div class="panel store">
-        <h3>Sparse</h3>
+      <div class="panel store sparse">
+        <h3 data-info="store:Sparse">Sparse</h3>
         <p class="lead">Packed values, plus a map from id to index.</p>
         <div class="cells"><div class="empty">–</div><div class="full">2</div><div class="empty">–</div><div class="full">0</div><div class="empty">–</div><div class="full">1</div><div class="empty">–</div></div>
         <div class="cells-label">id → index</div>
         <div class="cells"><div class="full">T</div><div class="full">T</div><div class="full">T</div></div>
         <div class="cells-label">values, no gaps</div>
-        <dl>
-          <dt>Access</dt><dd>Two lookups.</dd>
-          <dt>Cost</dt><dd>Only real values are stored.</dd>
-        </dl>
-        <div class="uses"><b>Ours (13): few entities each</b>Tower, Cooldown, Target, Wallet, Lives, RoundState, Button, …</div>
+        <div class="cost-line"><b>Access:</b> two lookups. <b>Cost:</b> only real values.</div>
+        <div class="ours"><div class="ours-title">Ours: 13 components</div><div class="chips"><span data-info="component:Tower">Tower</span><span data-info="component:Cooldown">Cooldown</span><span data-info="component:Target">Target</span><span data-info="component:Wallet">Wallet</span><span data-info="component:Lives">Lives</span><span data-info="component:BuildMode">BuildMode</span><span data-info="component:Pointer">Pointer</span><span data-info="component:RoundState">RoundState</span><span data-info="component:Spawner">Spawner</span><span data-info="component:PhysicsWorld">PhysicsWorld</span><span data-info="component:Button">Button</span><span data-info="component:Preview">Preview</span><span data-info="component:ShopCard">ShopCard</span></div><div class="ours-why">Few entities have them: towers, the player, the level, the UI.</div></div>
       </div>
-      <div class="panel store">
-        <h3>Tagged</h3>
+      <div class="panel store tagged">
+        <h3 data-info="store:Tagged">Tagged</h3>
         <p class="lead">No data at all: only the bit in the entity’s mask.</p>
         <div class="cells"><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div></div>
         <div class="cells-label">mask bits of one entity</div>
-        <dl>
-          <dt>Access</dt><dd>A mask test. There is no data to read.</dd>
-          <dt>Cost</dt><dd>Nothing stored.</dd>
-        </dl>
-        <div class="uses"><b>Ours (7): events and flags</b>DestroyRequest, Popped, ReachedExit, StartRoundRequest, …</div>
+        <div class="cost-line"><b>Access:</b> a mask test. <b>Cost:</b> nothing stored.</div>
+        <div class="ours"><div class="ours-title">Ours: 7 tags</div><div class="chips"><span data-info="component:DestroyRequest">DestroyRequest</span><span data-info="component:Popped">Popped</span><span data-info="component:ReachedExit">ReachedExit</span><span data-info="component:StartRoundRequest">StartRoundRequest</span><span data-info="component:RestartRequest">RestartRequest</span><span data-info="component:DialogElement">DialogElement</span><span data-info="component:PhysicsDebugView">PhysicsDebugView</span></div><div class="ours-why">Events, requests and flags.</div></div>
       </div>
     </div>
     <aside class="notes">
@@ -384,9 +375,9 @@
           </svg>
         </div>
         <div class="tiles">
-          <div class="panel tile"><div class="value">0.3%</div><div class="label">of a 60 Hz frame (16.7 ms) for one step in round 10</div></div>
-          <div class="panel tile"><div class="value">207</div><div class="label">live entities at the busiest sample (round 10)</div></div>
-          <div class="panel tile"><div class="value">120 <small>MiB</small></div><div class="label">peak process RAM, already in round 1: renderer and textures</div></div>
+          <div class="panel tile" data-info="eval:frame"><div class="value">0.3%</div><div class="label">of a 60 Hz frame (16.7 ms) for one step in round 10</div></div>
+          <div class="panel tile" data-info="eval:entities"><div class="value">207</div><div class="label">live entities at the busiest sample (round 10)</div></div>
+          <div class="panel tile" data-info="eval:memory"><div class="value">120 <small>MiB</small></div><div class="label">peak process RAM, already in round 1: renderer and textures</div></div>
         </div>
       </div>
     </div>

@@ -2,6 +2,32 @@
 // Keys match the data-info attributes in index.html. Sources: docs/architecture.md (systems table)
 // and the header comments in src/components/.
 window.DECK_INFO = {
+  "store:Dense": ["DenseStore · one array indexed by id", "A read is _bag[e.id]: one index, the fastest access. The array has a slot for every id up to the highest one, even ids without the component. It has no del: removing the component only clears the mask bit, and the bytes stay until the id is reused. We use it for components that many entities have."],
+  "store:Sparse": ["SparseStore · packed values + id map", "_idToComp maps an id to its place in _comps, so a read is two lookups. Only real values are stored. Deleting moves the last value into the hole (swap and pop). It is the only store with a del, which the engine registers as a deleter. We use it for components that few entities have."],
+  "store:Tagged": ["TaggedStore · only a mask bit", "Stores nothing: having the tag is the bit in the entity’s mask. get() is deleted, so reading data from a tag is a compile error. Adding or removing it only flips a bit. We use it for events, requests and flags."],
+
+  "component:Animation": ["Animation · Dense", "Plays the frames of the sprite sheet once, from the first to the last. Carried by visual effects."],
+  "component:Lifetime": ["Lifetime · Dense", "Time left until the entity is destroyed: projectiles and visual effects."],
+  "component:Projectile": ["Projectile · Dense", "Which projectile this is. Speed, radius and splash come from the PROJECTILES table. It disappears at its first hit (D14)."],
+  "component:Pointer": ["Pointer · Sparse", "Mouse and keyboard state of this frame, in logical coordinates. Written only by InputSystem. One entity: the cursor."],
+  "component:RoundState": ["RoundState · Sparse", "The current round and the phase of the game: Preparing, Active, Won or Lost. One entity: the level."],
+  "component:Spawner": ["Spawner · Sparse", "Progress of spawning the current round’s groups. One entity: the level."],
+  "component:PhysicsWorld": ["PhysicsWorld · Sparse", "The level’s Box2D world. Keeping it in a component means there is no global world."],
+  "component:Button": ["Button · Sparse", "A clickable rectangle centered on the entity’s Position. About ten entities."],
+  "component:Preview": ["Preview · Sparse", "The ghost tower that follows the mouse in build mode, and whether it may be placed where it is. At most one entity."],
+  "component:ShopCard": ["ShopCard · Sparse", "The explanation card of one tower in the shop, shown only while the mouse is over its button. Eight entities."],
+  "component:DestroyRequest": ["DestroyRequest · Tagged", "CleanupSystem destroys the entity at the end of the step (D09). Any system may add it."],
+  "component:Popped": ["Popped · Tagged (event)", "A projectile hit the bloon in this step. Added by CollisionSystem, consumed by PopSystem."],
+  "component:ReachedExit": ["ReachedExit · Tagged (event)", "The bloon passed the end of the path. Added by PathMovementSystem, consumed by LeakSystem."],
+  "component:StartRoundRequest": ["StartRoundRequest · Tagged (request)", "The player pressed Start. Consumed by RoundStartSystem."],
+  "component:RestartRequest": ["RestartRequest · Tagged (request)", "The player asked to play again. Consumed by RestartSystem."],
+  "component:DialogElement": ["DialogElement · Tagged", "Marks the parts of an open dialog. A dialog is open exactly while such entities exist, and the game pauses meanwhile (D39)."],
+  "component:PhysicsDebugView": ["PhysicsDebugView · Tagged", "The F1 debug view is on. It lives on the level, so a restart turns it off too."],
+
+  "eval:frame": ["0.3% of a frame", "Round 10 median: about 52 µs per step, out of 16,667 µs in a 60 Hz frame. In normal play there is about one step per frame."],
+  "eval:entities": ["207 live entities", "The highest of the samples, taken every 300 frames, so the true peak may be a little higher. A separate load test reached 671 live entities."],
+  "eval:memory": ["120 MiB process memory", "The whole process, including the renderer and textures, and already this high in round 1. A separate run with no renderer and 638 live entities used about 9.3 MiB."],
+
   "system:Input": ["InputSystem", "Reads SDL events into the Cursor entity (Pointer, Position), in the logical 1920×1080 coordinates. Returns false when the window is closed."],
   "system:Button": ["ButtonSystem", "Turns clicks into requests: BuildMode, StartRoundRequest, RestartRequest. Greys out buttons that cannot be used and opens and closes the dialogs."],
   "system:ShopCard": ["ShopCardSystem", "Shows the card of the shop button under the mouse and hides the others. No card while a dialog is open."],
