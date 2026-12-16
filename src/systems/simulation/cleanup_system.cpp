@@ -25,6 +25,10 @@ void CleanupSystem::update()
         }
     });
     forEachEntity(destroyMask, [](bagel::Entity entity) { bagel::World::destroyEntity(entity); });
+
+    // The engine logs every mask change for its queries. The game uses no queries, so the log is
+    // only discarded here, or it would grow for the whole game (D57).
+    bagel::World::flush();
 }
 
 } // namespace bloons
