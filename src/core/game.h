@@ -6,12 +6,16 @@
 #pragma once
 
 #include "core/log.h"
+#include "core/performance_sampler.h"
 #include "core/sdl_context.h"
 
 namespace bloons {
 
 constexpr float SIMULATION_STEP_SECONDS = 1.0f / 60.0f;
 constexpr float MAX_FRAME_SECONDS = 0.25f;   // bounds the catch-up after a stall (e.g. a debugger break)
+
+// Manual play reads game.cfg. Test drivers can select a mode explicitly.
+enum class RunMode { FromConfig, Normal, Development };
 
 // Runs the simulation systems once, in order (docs/architecture.md §5.2 #7-#18). Public so the
 // tests can drive the simulation without a window.
@@ -28,7 +32,8 @@ class Game {
 public:
     // Opens the window, loads the assets and creates a new game. `windowWidth` x `windowHeight`
     // is the initial window size; the game always draws in 1920x1080 and scales to the window.
-    bool initialize(int windowWidth = 1600, int windowHeight = 900, bool maximized = true);
+    bool initialize(int windowWidth = 1600, int windowHeight = 900, bool maximized = true,
+                    RunMode mode = RunMode::FromConfig);
 
     // Runs frames until the player closes the window.
     void run();
@@ -43,6 +48,7 @@ public:
 private:
     LogFile _logFile;   // declared before _sdl: logging stays available while SDL shuts down
     SdlContext _sdl;
+    PerformanceSampler _performance;
     float _accumulatorSeconds = 0.0f;
 };
 
