@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloons TD — ECS</title>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <!-- Title -->
+  <section class="slide title-slide" data-title="Bloons TD — ECS">
+    <div class="content">
+      <div class="kicker">קורס ECS · מטלה 3</div>
+      <h1 dir="ltr">Bloons TD<span class="accent">ECS</span></h1>
+      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="subtitle">משחק Tower Defense עם שלב אחד, בנוי על מנוע ה־ECS של הקורס (Bagel), עם Box2D ו־SDL3.</p>
+    </div>
+    <div class="shot" role="img" aria-label="המשחק בסיבוב 9: בלונים על המסלול, מגדלים ביבשה ובמים, ופאנל החנות"></div>
+    <div class="caption">סיבוב 9 במשחק שלנו</div>
+    <div class="authors" dir="ltr">Ido Hibner <span>&amp;</span> Amit Yitshaki</div>
+    <aside class="notes">
+      <ul>
+        <li>להציג את עצמנו ואת המשחק: Tower Defense בהשראת Bloons TD, שלב אחד מלא.</li>
+        <li>המשחק בנוי על מנוע Bagel של הקורס (הגרסה של הרצאה 8), עם Box2D לפגיעות ולשאילתות טווח, ו־SDL3 לחלון, לקלט ולציור.</li>
+        <li>הצילום ברקע הוא מסיבוב 9 של המשחק עצמו.</li>
+        <li>מעבר: "קודם נראה את חוקי המשחק בקצרה, ואז נעבור לדמו חי."</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Game logic -->
+  <section class="slide content-slide" data-title="לוגיקת המשחק">
+    <div class="kicker">החוקים שמימשנו</div>
+    <h2>לוגיקת המשחק</h2>
+    <div class="logic-grid">
+      <div class="panel">
+        <h3>הלולאה של השחקן</h3>
+        <ol class="loop">
+          <li><b>קונים מגדל</b>8 מגדלים: יבשה או מים, רגיל או מהיר.</li>
+          <li><b>מציבים אותו</b>מגדלי יבשה על דשא, סירות באגם. לא על המסלול, ביער או על סלע.</li>
+          <li><b>מתחילים סיבוב</b>הבלונים נכנסים בקבוצות והולכים לאורך המסלול.</li>
+          <li><b>פיצוץ או בריחה</b>שכבה שהתפוצצה: <span class="money" dir="ltr">+$1</span>. שכבה שברחה: <span class="lives"><span dir="ltr">−1</span> חיים</span>. בונוס בסוף הסיבוב.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>שכבות הבלונים</h3>
+        <div class="chain">
+          <div class="layer"><div class="bloon white"></div><div class="name">לבן</div></div>
+          <div class="arrow">←<small dir="ltr">×4</small></div>
+          <div class="layer"><div class="bloon black"></div><div class="name">שחור</div></div>
+          <div class="arrow">←<small dir="ltr">×4</small></div>
+          <div class="layer"><div class="bloon yellow"></div><div class="name">צהוב</div></div>
+          <div class="arrow">←<small dir="ltr">×2</small></div>
+          <div class="layer"><div class="bloon blue"></div><div class="name">כחול</div></div>
+          <div class="arrow">←<small dir="ltr">×1</small></div>
+          <div class="layer"><div class="bloon red"></div><div class="name">אדום</div></div>
+        </div>
+        <div class="cost-row"><span>85</span><span>21</span><span>5</span><span>2</span><span>1</span></div>
+        <div class="cost-label">החיים שאובדים כשבלון בורח = כל השכבות שעוד בתוכו</div>
+        <ul class="rules">
+          <li><b>פגיעה אחת מסירה שכבה אחת:</b> הבלון נמחק, והילדים שלו ממשיכים במקומו על המסלול.</li>
+          <li><b>שכבות פנימיות מהירות יותר:</b> אדום <span class="bloon mini red"></span> מהיר פי שלושה <span class="nowrap">מלבן <span class="bloon mini white"></span>.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="facts">
+      <span>שלב 1 · 10 סיבובים</span><span>התחלה: <span dir="ltr">$650</span> · 200 חיים</span><span>הפסד ב־0 חיים</span>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>הלולאה של השחקן: קונה מגדל בחנות, מציב אותו, לוחץ Start, ובלונים יוצאים בקבוצות לאורך המסלול.</li>
+        <li>8 מגדלים: קוף חצים ותותח ביבשה, סירה ותותח־סירה במים. לכל אחד גרסה רגילה וגרסה מהירה שיורה פי 2. אין שדרוגים: המהיר הוא מגדל נפרד בטבלה.</li>
+        <li>הצבה: יבשה רק על דשא, סירות רק בתוך אגם. אסור על המסלול, ביער או על סלע או שיח. את זה בודק Box2D, נראה בהמשך.</li>
+        <li>כלכלה: $1 לכל שכבה שמתפוצצת, ובונוס בסוף כל סיבוב (90 + 15 × מספר הסיבוב).</li>
+        <li>שכבות: פגיעה אחת מורידה שכבה אחת. בפועל הבלון נמחק ונוצרים במקומו ילדים: לבן ל־4 שחורים, שחור ל־4 צהובים, צהוב ל־2 כחולים, כחול לאדום.</li>
+        <li>מחיר בריחה = כל השכבות שנשארו בתוכו. צהוב: 1 + 2 × (כחול = 2) = 5. הקומפיילר מחשב את הטבלה הזו (LEAK_COSTS). אם ישאל: שקופית B1 בנספח.</li>
+        <li>אדום זז 240 פיקסלים בשנייה, לבן 80.</li>
+        <li>מעבר: "עכשיו נראה את זה חי."</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Live demo -->
+  <section class="slide divider-slide" data-title="דמו חי">
+    <div class="kicker">עכשיו, המשחק עצמו</div>
+    <h2>דמו חי</h2>
+    <ol class="demo-steps">
+      <li><b>חלון ההוראות</b> וכפתור ה־“?”</li>
+      <li><b>כרטיס בחנות:</b> מרחפים מעל מגדל ורואים מה הוא עושה</li>
+      <li><b>הצבה:</b> טבעת אדומה על המסלול, ירוקה על הדשא, סירה באגם</li>
+      <li><b>מתחילים סיבוב</b> ורואים שהמגדלים יורים לנקודה שאליה הבלון יגיע</li>
+      <li><b>שכבות:</b> צהוב <span class="bloon mini yellow"></span> מתפצל לשני כחולים <span class="bloon mini blue"></span><span class="bloon mini blue"></span></li>
+      <li><b>F1:</b> צורות ה־Box2D שמאחורי המפה</li>
+      <li><b>חלון Restart:</b> המשחק עוצר כל עוד החלון פתוח</li>
+    </ol>
+    <aside class="notes">
+      <ul>
+        <li>להריץ את build\clion-release\bloons_td.exe מראש, ולעבור אליו עם Alt+Tab.</li>
+        <li>חלון ההוראות נפתח בעלייה. להראות את שני העמודים ולסגור עם Play.</li>
+        <li>לרחף מעל כפתור בחנות: הכרטיס מסביר את המגדל.</li>
+        <li>לקנות קוף ולהזיז מעל המסלול (טבעת אדומה) ומעל הדשא (ירוקה). לקנות סירה ולהראות שרק אגם מתאים. להציב.</li>
+        <li>Start: המגדלים מסתובבים ויורים לנקודה שבה הבלון יהיה (D38), לא למקום שבו הוא נמצא.</li>
+        <li>סיבוב 4 ומעלה יש צהובים. אם אין זמן להגיע לשם, להסביר על שכבות מתוך סיבוב 2 (כחול לאדום).</li>
+        <li>F1: מסלול בסגול, מים בתכלת, יערות בכתום, מגדלים בירוק, בלונים באדום. זו הגאומטריה ש־Box2D באמת רואה.</li>
+        <li>כפתור ה־Restart הקטן בפאנל: נפתח חלון אישור, והסימולציה עוצרת עד שסוגרים אותו. Cancel חוזר למשחק.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ECS in our game -->
+  <section class="slide content-slide" data-title="ECS במשחק שלנו">
+    <div class="kicker">איך הקוד מאורגן</div>
+    <h2>ECS במשחק שלנו</h2>
+    <div class="recipes">
+      <div class="panel recipe">
+        <header><div class="bloon yellow"></div><h3>בלון<small>רק id</small></h3></header>
+        <div class="chips"><span>Position</span><span>Sprite</span><span class="body">Body</span><span>Bloon</span><span>PathFollower</span></div>
+      </div>
+      <div class="panel recipe">
+        <header><div class="monkey"></div><h3>מגדל<small>רק id</small></h3></header>
+        <div class="chips"><span>Position</span><span>Sprite</span><span class="body">Body</span><span>Tower</span><span>Cooldown</span><span>Target</span></div>
+      </div>
+      <div class="panel recipe">
+        <header><div class="icon">$</div><h3>השחקן<small>רק id</small></h3></header>
+        <div class="chips"><span>Wallet</span><span>Lives</span><span>BuildMode</span></div>
+      </div>
+    </div>
+    <div class="ecs-lines">
+      <div><b>Entity = id</b>אין מחלקה. בלון הוא פשוט כל הרכיבים שנושאים את ה־id שלו.</div>
+      <div><b>Component = נתונים</b>structs פשוטים בלי פונקציות. 28 סוגים.</div>
+      <div><b>System = לוגיקה</b>22 מערכות בלי מצב. כל אחת מוצאת את הישויות שלה לפי הרכיבים שלהן.</div>
+    </div>
+    <div class="rules-row">
+      <div class="rule"><b>נוצרות ב־factories</b><span>רק <code class="inline">src/entities/</code> יוצרת ישויות.</span></div>
+      <div class="rule"><b>נמחקות דרך תגית</b><span>מערכות מוסיפות <code class="inline">DestroyRequest</code>. רק Cleanup מוחקת.</span></div>
+      <div class="rule"><b>אירועים הם תגיות</b><span><code class="inline">Popped</code> מתווספת במערכת אחת ונצרכת באחרת.</span></div>
+      <div class="rule"><b>בלי משתנים גלובליים</b><span>הכסף והחיים שמורים בישות Player.</span></div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>שלושת העקרונות: ישות היא רק מספר (id), רכיב הוא רק נתונים, מערכת היא רק לוגיקה.</li>
+        <li>הכרטיסים: אין מחלקה Bloon. "בלון" הוא id שיש לו את הרכיבים האלה. מגדל הוא id עם רכיבים אחרים. Body (בכחול) הוא הגוף ב־Box2D.</li>
+        <li>השחקן הוא ישות בלי מיקום ובלי ציור: היא רק מחזיקה כסף, חיים ומצב בנייה. כך אין משתנים גלובליים.</li>
+        <li>רכיב: struct פשוט בלי פונקציות. כל 28 הרכיבים trivially copyable (המנוע מעתיק אותם עם malloc/realloc), ו־static_assert בודק את זה.</li>
+        <li>מערכת: struct עם פונקציה סטטית update בלבד. כל מערכת מוצאת את הישויות שלה לפי מסכת רכיבים.</li>
+        <li>יצירה רק ב־factories. מחיקה: מערכת מוסיפה DestroyRequest, ורק CleanupSystem מוחקת בסוף הצעד.</li>
+        <li>אירועים: Popped מוסיפה CollisionSystem וצורכת PopSystem. נראה את זה בשקופית של הפגיעה (שקופית 7).</li>
+        <li>אם ישאל על כל סוגי הישויות או על איך המנוע עובד מבפנים: בשקופיות הגיבוי B1 ו־B2.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Component storage -->
+  <section class="slide content-slide" data-title="אחסון רכיבים ב־Bagel">
+    <div class="kicker">כלל אחד, שלושה סוגי אחסון</div>
+    <h2>אחסון רכיבים ב־Bagel</h2>
+    <div class="stores">
+      <div class="panel store">
+        <h3 dir="ltr">Dense</h3>
+        <p class="lead">מערך אחד, והאינדקס בו הוא ה־id של הישות.</p>
+        <div class="cells"><div class="full">0</div><div class="empty">1</div><div class="full">2</div><div class="full">3</div><div class="empty">4</div><div class="full">5</div><div class="full">6</div></div>
+        <div class="cells-label">מקום לכל id, בשימוש או לא</div>
+        <dl>
+          <dt>גישה</dt><dd>אינדקס אחד. החיפוש המהיר ביותר.</dd>
+          <dt>מחיר</dt><dd>מקום לכל id, גם ל־ids שאין להם את הרכיב.</dd>
+        </dl>
+        <div class="uses"><b>אצלנו (8): רכיבים של הרבה ישויות</b>Position, Sprite, Animation, Lifetime, Body, Bloon, PathFollower, Projectile</div>
+      </div>
+      <div class="panel store">
+        <h3 dir="ltr">Sparse</h3>
+        <p class="lead">ערכים צפופים, ועוד מיפוי מ־id לאינדקס.</p>
+        <div class="cells"><div class="empty">–</div><div class="full">2</div><div class="empty">–</div><div class="full">0</div><div class="empty">–</div><div class="full">1</div><div class="empty">–</div></div>
+        <div class="cells-label">מיפוי מ־id לאינדקס</div>
+        <div class="cells"><div class="full">T</div><div class="full">T</div><div class="full">T</div></div>
+        <div class="cells-label">הערכים, בלי חורים</div>
+        <dl>
+          <dt>גישה</dt><dd>שני חיפושים.</dd>
+          <dt>מחיר</dt><dd>נשמרים רק ערכים אמיתיים.</dd>
+        </dl>
+        <div class="uses"><b>אצלנו (13): מעט ישויות לכל רכיב</b>Tower, Cooldown, Target, Wallet, Lives, RoundState, Button, …</div>
+      </div>
+      <div class="panel store">
+        <h3 dir="ltr">Tagged</h3>
+        <p class="lead">בלי נתונים בכלל: רק הביט במסכה של הישות.</p>
+        <div class="cells"><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div></div>
+        <div class="cells-label">ביטי המסכה של ישות אחת</div>
+        <dl>
+          <dt>גישה</dt><dd>בדיקת מסכה. אין נתונים לקרוא.</dd>
+          <dt>מחיר</dt><dd>לא נשמר כלום.</dd>
+        </dl>
+        <div class="uses"><b>אצלנו (7): אירועים ודגלים</b>DestroyRequest, Popped, ReachedExit, StartRoundRequest, …</div>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>הכלל שלנו (D20): Dense לרכיבים של ישויות רבות (בלונים, קליעים, אפקטים), Sparse לשאר, Tagged לרכיב בלי שדות. 8 + 13 + 7 = 28.</li>
+        <li>Dense: מערך אחד, והאינדקס הוא ה־id. גישה בפעולה אחת. המחיר: יש מקום לכל id עד הגבוה ביותר, גם לישויות שאין להן את הרכיב. ל־DenseStore אין del, ולכן במחיקה רק הביט במסכה נכבה והבייטים נשארים, עד שה־id ימוחזר.</li>
+        <li>המחיר הזה קטן אצלנו: Position הוא 8 בייטים, ו־722 ids הם כ־6KB.</li>
+        <li>Sparse: הערכים צפופים במערך, ועוד מיפוי מ־id לאינדקס. גישה בשתי פעולות. מחיקה מעבירה את האחרון למקום שהתפנה (swap and pop). זה ה־store היחיד שלו המנוע רושם deleter, דרך requires ב־registerComponent.</li>
+        <li>Tagged: רק ביט. get מוגדר כ־delete, כך שניסיון לקרוא נתונים מתגית נכשל כבר בקומפילציה.</li>
+        <li>לא מדדנו את ההשפעה של כל store לחוד, ולא את זיכרון המטמון. אם ישאל: הבחירה מבוססת על דפוס הגישה, והמדידה שלנו היא של הצעד כולו (שקופית ההערכה).</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- One frame -->
+  <section class="slide content-slide" data-title="פריים אחד: המערכות לפי הסדר">
+    <div class="kicker">22 מערכות, סדר קבוע אחד</div>
+    <h2>פריים אחד: המערכות לפי הסדר</h2>
+    <div class="frame">
+      <div class="panel phase">
+        <h3>קלט</h3>
+        <div class="when">פעם אחת בכל פריים</div>
+        <div class="systems">
+          <div class="sys"><i>1</i>Input<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys"><i>2</i>Button</div>
+          <div class="sys"><i>3</i>ShopCard</div>
+          <div class="sys"><i>4</i>Placement<span class="b2">Box2D</span></div>
+          <div class="sys"><i>5</i>RoundStart</div>
+          <div class="sys"><i>6</i>Restart</div>
+        </div>
+      </div>
+      <div class="panel phase sim">
+        <h3>סימולציה</h3>
+        <div class="when">אפס צעדים או יותר, כל צעד <span dir="ltr">1/60</span> שנייה, כשהמשחק רץ</div>
+        <div class="systems">
+          <div class="sys"><i>7</i>Spawn</div>
+          <div class="sys"><i>8</i>PathMovement</div>
+          <div class="sys"><i>9</i>Targeting<span class="b2">Box2D</span></div>
+          <div class="sys"><i>10</i>Attack</div>
+          <div class="sys"><i>11</i>Physics<span class="b2">Box2D</span></div>
+          <div class="sys"><i>12</i>Collision<span class="b2">Box2D</span></div>
+          <div class="sys"><i>13</i>Pop</div>
+          <div class="sys"><i>14</i>Leak</div>
+          <div class="sys"><i>15</i>Lifetime</div>
+          <div class="sys"><i>16</i>RoundEnd</div>
+          <div class="sys"><i>17</i>GameEnd</div>
+          <div class="sys"><i>18</i>Cleanup<span class="b2">Box2D</span></div>
+        </div>
+      </div>
+      <div class="panel phase">
+        <h3>ציור</h3>
+        <div class="when">פעם אחת בכל פריים, ואז <span dir="ltr">present()</span></div>
+        <div class="systems">
+          <div class="sys"><i>19</i>Animation</div>
+          <div class="sys"><i>20</i>Render<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys"><i>21</i>Hud<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys"><i>22</i>PhysicsDebug<span class="b2">Box2D</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame-notes">
+      <div class="owner"><b>צעד קבוע:</b> הסימולציה תמיד מתקדמת בצעדים של <b><span dir="ltr">1/60</span> שנייה</b>, לא משנה כמה מהר המסך מצייר. אותו משחק נותן אותה תוצאה.</div>
+      <div class="owner"><b>מי מזיז מה:</b> את הבלון מזיזים חוקי המשחק, ו־Physics מעתיקה אותו <b>לתוך</b> Box2D. את הקליע מזיז Box2D, ו־Physics מעתיקה אותו <b>החוצה</b> בשביל הציור.</div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>כל פריים: קלט פעם אחת, אחר כך אפס או יותר צעדי סימולציה קבועים של 1/60 שנייה, ואז ציור פעם אחת.</li>
+        <li>ה־accumulator מפריד בין קצב הציור לקצב הסימולציה: במחשב מהיר יש פריימים בלי צעד, ובמחשב איטי כמה צעדים בפריים. התקרה של 0.25 שנייה מונעת "סחרור" אחרי עצירה, למשל ב־debugger (D19).</li>
+        <li>הסימולציה רצה ב־Preparing וב־Active, כדי שקליעים ואפקטים יסיימו בין סיבובים (D28). היא נעצרת ב־Won/Lost וכשחלון דיאלוג פתוח.</li>
+        <li>אחרי שלב הקלט רצה גם CleanupSystem (לא מופיעה בציור), כי Restart מסמן את כל המשחק הישן למחיקה.</li>
+        <li>סדר חשוב: Collision מיד אחרי Physics, כי אירועי ה־sensor תקפים רק עד הצעד הבא. Pop לפני Leak: בלון שהתפוצץ בדיוק ביציאה נחשב פיצוץ, והילדים שלו ממשיכים.</li>
+        <li>בעלות: את הבלון מזיזים חוקי המשחק, ו־PhysicsSystem מעתיקה את המיקום שלו לגוף ב־Box2D. את הקליע מזיז Box2D, ו־PhysicsSystem מעתיקה את המיקום שלו חזרה ל־Position בשביל הציור (D17).</li>
+        <li>Box2D ו־SDL נקראים רק מהמערכות המסומנות, מ־core ומה־factories.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- One hit -->
+  <section class="slide content-slide" data-title="פגיעה אחת, מההתנגשות ועד הניקוי">
+    <div class="kicker">בתוך צעד סימולציה אחד</div>
+    <h2>פגיעה אחת, מההתנגשות ועד הניקוי</h2>
+    <div class="hit-visual">
+      <div class="dart" aria-hidden="true"></div>
+      <div class="bloon yellow"></div>
+      <span>←</span>
+      <div class="pair small"><div class="bloon blue"></div><div class="bloon blue"></div></div>
+      <span class="caption">חץ פוגע בבלון צהוב: <span dir="ltr">+$1</span>, ושני בלונים כחולים ממשיכים במסלול.</span>
+    </div>
+    <div class="pipeline">
+      <div class="panel stage-card">
+        <h3 dir="ltr">Physics</h3>
+        <div class="tag-line">b2World_Step</div>
+        <ul>
+          <li>Box2D מזיז את החץ.</li>
+          <li>החץ נוגע בבלון, ו־Box2D מדווח על זה.</li>
+        </ul>
+      </div>
+      <div class="panel stage-card">
+        <h3 dir="ltr">Collision</h3>
+        <div class="tag-line">מוסיפה Popped</div>
+        <ul>
+          <li>חץ: מסמנת את הבלון שנפגע.</li>
+          <li>פצצה: מסמנת כל בלון ברדיוס הפיצוץ.</li>
+          <li>הקליע מקבל DestroyRequest.</li>
+        </ul>
+      </div>
+      <div class="panel stage-card">
+        <h3 dir="ltr">Pop</h3>
+        <div class="tag-line">צורכת Popped</div>
+        <ul>
+          <li>משלמת <span dir="ltr">$1</span>.</li>
+          <li>יוצרת את הילדים <span class="bloon mini blue"></span><span class="bloon mini blue"></span> על המסלול.</li>
+          <li>מסמנת את ההורה להסרה.</li>
+        </ul>
+      </div>
+      <div class="panel stage-card">
+        <h3 dir="ltr">Cleanup</h3>
+        <div class="tag-line">צורכת DestroyRequest</div>
+        <ul>
+          <li>קודם מוחקת את הגופים ב־Box2D.</li>
+          <li>אחר כך את הישויות. ה־ids שלהן ממוחזרים.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="why-row">
+      <div><b>למה תגית ולא קריאה לפונקציה:</b> Collision לא צריכה לדעת על כסף או על ילדים. Pop רצה לפני Leak, ולכן בלון שהתפוצץ ביציאה נחשב כמפוצץ.</div>
+      <div><b>למה מוחקים בסוף:</b> אף מערכת לא מאבדת ישות שמערכת אחרת באותו צעד עוד קוראת.</div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>הכל קורה בתוך צעד סימולציה אחד.</li>
+        <li>Physics: Box2D מזיז את החץ. הצורה של החץ היא sensor שמסונן רק לקטגוריית בלון, ולבלון יש enableSensorEvents. כשהם נוגעים, Box2D רושם אירוע התחלת מגע.</li>
+        <li>Collision: קוראת את b2World_GetSensorEvents. בדרך מה־shape לישות: b2Shape_GetBody ואז b2Body_GetUserData, שבו שמרנו את ה־id. חץ מסמן Popped על הבלון. פצצה מריצה queryCircle ברדיוס הפיצוץ ומסמנת את כולם. קליע נעלם בפגיעה הראשונה (D14), ולכן אירועים נוספים שלו באותו צעד מדולגים.</li>
+        <li>Pop: לכל בלון עם Popped: $1, ילדים לפי הטבלה LAYERS, ממוקמים סביב המרחק של ההורה במסלול (צהוב: שני כחולים, 18 פיקסלים זה מזה), אפקט פיצוץ בצבע השכבה, ו־DestroyRequest על ההורה.</li>
+        <li>Cleanup: שלושה מעברים: קודם b2DestroyBody לכל ישות מסומנת עם גוף, אחר כך b2DestroyWorld לרמה שנמחקה (ב־Restart), ובסוף World::destroyEntity. ה־id חוזר לרשימת ה־ids הפנויים של המנוע.</li>
+        <li>למה תגית: כל מערכת עושה דבר אחד. Collision לא יודעת על כסף או ילדים.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Evaluation -->
+  <section class="slide content-slide" data-title="מדידות ביצועים">
+    <div class="kicker">נמדד, לא הוערך</div>
+    <h2>מדידות ביצועים</h2>
+    <div class="eval-grid">
+      <div class="panel setup">
+        <h3>הרצה חוזרת וזהה</h3>
+        <ul>
+          <li><b>בניית Release</b>, חלון רגיל, Direct3D 11.</li>
+          <li>תסריט משחק את <b>כל 10 הסיבובים</b> דרך החנות האמיתית ולחיצות SDL: 18 מגדלים, ניצחון עם 189 חיים.</li>
+          <li><b>4 צעדים קבועים לכל פריים מצויר</b>, כך שקצב הפריימים לא משנה את הסימולציה.</li>
+          <li><b>אותו משחק בכל הרצה:</b> אותם צעדים ואותו מספר ישויות. רק הזמנים משתנים.</li>
+          <li>קובץ ה־CSV שומר זמן סימולציה, זמן ציור, זיכרון התהליך ומספר הישויות.</li>
+        </ul>
+      </div>
+      <div class="results">
+        <div class="panel chart-panel">
+          <h3>זמן סימולציה לכל צעד</h3>
+          <div class="sub">עמודה: חציון של 5 הרצות. קו: מההרצה המהירה ועד האיטית.</div>
+          <svg width="940" height="316" viewBox="0 0 940 316" role="img" aria-label="חציון זמן הסימולציה לצעד: סיבוב 1, ‏7.4 מיקרו־שניות; סיבוב 9, ‏47.3; סיבוב 10, ‏52.1">
+            <g stroke="#e4d4b1" stroke-width="1.5">
+              <line x1="70" y1="250" x2="920" y2="250" stroke="#b59d7c" stroke-width="2"/>
+              <line x1="70" y1="184.3" x2="920" y2="184.3"/>
+              <line x1="70" y1="118.6" x2="920" y2="118.6"/>
+              <line x1="70" y1="52.9" x2="920" y2="52.9"/>
+            </g>
+            <g font-size="20" fill="#6b5440" text-anchor="end">
+              <text x="58" y="257">0</text><text x="58" y="191">20</text><text x="58" y="126">40</text><text x="58" y="60">60 µs</text>
+            </g>
+            <g fill="#b9773a">
+              <path d="M175 250 V229.7 Q175 225.7 179 225.7 H281 Q285 225.7 285 229.7 V250Z"><title>סיבוב 1: חציון 7.4 µs לצעד (הרצות 6.6–8.5)</title></path>
+              <path d="M440 250 V98.6 Q440 94.6 444 94.6 H546 Q550 94.6 550 98.6 V250Z"><title>סיבוב 9: חציון 47.3 µs לצעד (הרצות 46.1–52.4)</title></path>
+              <path d="M705 250 V82.8 Q705 78.8 709 78.8 H811 Q815 78.8 815 82.8 V250Z"><title>סיבוב 10: חציון 52.1 µs לצעד (הרצות 48.1–54.0)</title></path>
+            </g>
+            <g stroke="#2b1d10" stroke-width="2.5" stroke-linecap="round">
+              <line x1="230" y1="222.1" x2="230" y2="228.3"/><line x1="220" y1="222.1" x2="240" y2="222.1"/><line x1="220" y1="228.3" x2="240" y2="228.3"/>
+              <line x1="495" y1="77.8" x2="495" y2="98.5"/><line x1="485" y1="77.8" x2="505" y2="77.8"/><line x1="485" y1="98.5" x2="505" y2="98.5"/>
+              <line x1="760" y1="72.6" x2="760" y2="92.0"/><line x1="750" y1="72.6" x2="770" y2="72.6"/><line x1="750" y1="92.0" x2="770" y2="92.0"/>
+            </g>
+            <g font-size="24" font-weight="700" fill="#2b1d10" text-anchor="middle">
+              <text x="230" y="208">7.4 µs</text>
+              <text x="495" y="66">47.3 µs</text>
+              <text x="760" y="61">52.1 µs</text>
+            </g>
+            <g text-anchor="middle">
+              <text x="230" y="282" font-size="23" font-weight="700" fill="#2b1d10">סיבוב 1</text>
+              <text x="495" y="282" font-size="23" font-weight="700" fill="#2b1d10">סיבוב 9</text>
+              <text x="760" y="282" font-size="23" font-weight="700" fill="#2b1d10">סיבוב 10</text>
+              <text x="230" y="308" font-size="19" fill="#6b5440">עד 40 ישויות</text>
+              <text x="495" y="308" font-size="19" fill="#6b5440">עד 198 ישויות</text>
+              <text x="760" y="308" font-size="19" fill="#6b5440">עד 207 ישויות</text>
+            </g>
+          </svg>
+        </div>
+        <div class="tiles">
+          <div class="panel tile"><div class="value" dir="ltr">0.3%</div><div class="label">מפריים של 60Hz (16.7ms) לצעד אחד בסיבוב 10</div></div>
+          <div class="panel tile"><div class="value">207</div><div class="label">ישויות חיות בדגימה העמוסה ביותר (סיבוב 10)</div></div>
+          <div class="panel tile"><div class="value" dir="ltr">120 <small>MiB</small></div><div class="label">שיא הזיכרון של התהליך, כבר בסיבוב 1: ה־renderer והטקסטורות</div></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>כדי שמדידה תהיה הוגנת צריך שאותו משחק ירוץ כל פעם. התסריט קונה דרך החנות האמיתית ולוחץ דרך SDL, בלי לעקוף את המערכות.</li>
+        <li>4 צעדי סימולציה לכל פריים מצויר: קצב הרינדור של המחשב לא משנה את מספר הצעדים.</li>
+        <li>התוצאה של המשחק זהה בכל הרצה. רק הזמנים משתנים, לפי מצב המחשב.</li>
+        <li>הגרף: חציון של 5 הרצות (16.12, Release, Direct3D 11). סיבוב 1: 7.4 µs, סיבוב 9: 47.3, סיבוב 10: 52.1. הקו מראה את הטווח בין ההרצה המהירה לאיטית.</li>
+        <li>הזמן עולה עם מספר הישויות החיות: 40 בסיבוב 1, כ־200 בסיבובים 9–10. מספר הישויות נדגם כל 300 פריימים, ולכן 207 הוא השיא בדגימות ולא בהכרח השיא המדויק.</li>
+        <li>0.3%: צעד של כ־52 µs מתוך 16,667 µs של פריים ב־60Hz. במשחק רגיל יש בערך צעד אחד לכל פריים.</li>
+        <li>זיכרון: 120 MiB הוא כל התהליך, כולל ה־renderer והטקסטורות, וכבר בסיבוב 1. במדידה נפרדת בלי renderer, עם 638 ישויות חיות, התהליך הגיע לכ־9.3 MiB. לא מדדנו VRAM ולא פילוח של הקצאות.</li>
+        <li>אם ישאל על זיכרון מטמון: ניסינו למדוד, ו־Windows חסם את המדידה בהרשאות שלנו. לא טוענים שום דבר עליו.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Summary -->
+  <section class="slide content-slide" data-title="סיכום">
+    <div class="kicker">מה אנחנו לוקחים מזה</div>
+    <h2>סיכום</h2>
+    <div class="summary">
+      <div class="panel">
+        <h3>מה בנינו</h3>
+        <ul>
+          <li>שלב מלא: <b>10 סיבובים, 8 מגדלים, 5 שכבות בלונים</b>.</li>
+          <li>חנות, הצבה ביבשה ובמים, בונוס סיבוב, ניצחון והפסד.</li>
+          <li>Restart, הוראות ותצוגת דיבאג של Box2D ב־F1.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>בחירות ה־ECS שלנו</h3>
+        <ul>
+          <li><b>רכיבים של נתונים בלבד</b>, ולכל אחד אחסון שבחרנו.</li>
+          <li><b>22 מערכות בלי מצב</b>, בסדר קבוע אחד.</li>
+          <li>אירועים ובקשות הם <b>תגיות</b>. מחיקה דחויה. בלי משתנים גלובליים.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>מה בדיקת העומס מראה</h3>
+        <ul>
+          <li>צעד עולה <b>כ־50 µs</b> בסיבוב 10: <b dir="ltr">0.3%</b> מפריים של 60Hz.</li>
+          <li>זמן הצעד עולה עם <b>מספר הישויות החיות</b>.</li>
+          <li>הזיכרון של התהליך נקבע על ידי <b>ה־renderer והטקסטורות</b>, לא על ידי מצב המשחק.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="thanks">
+      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h3>תודה. שאלות?</h3>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>מה בנינו: שלב מלא עם כל מה שהמטלה דורשת, מלבד סאונד.</li>
+        <li>מה למדנו על ECS: הפרדה מלאה בין נתונים להתנהגות, בחירת אחסון לפי דפוס הגישה, וסדר מערכות קבוע שקובע את הנכונות.</li>
+        <li>מה למדנו מהעומס: הסימולציה זולה מאוד ביחס לתקציב של פריים, והזיכרון של התהליך נקבע בעיקר על ידי הגרפיקה.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Backup divider -->
+  <section class="slide divider-slide" data-uncounted data-title="שקופיות גיבוי">
+    <div class="kicker">רק אם ישאלו</div>
+    <h2>שקופיות גיבוי</h2>
+    <ol class="backup-list">
+      <li><a href="#11"><b>B1</b>ישויות ורכיבים</a></li>
+      <li><a href="#12"><b>B2</b>איך אנחנו משתמשים ב־Bagel</a></li>
+      <li><a href="#13"><b>B3</b>החלטות מימוש שבחרנו</a></li>
+    </ol>
+    <aside class="notes">
+      <ul>
+        <li>המצגת עצמה נגמרת בשקופית הסיכום. מכאן רק שקופיות גיבוי, למקרה שהמרצה שואל.</li>
+        <li>B1: אילו רכיבים יש לכל סוג ישות, וטבלאות constexpr. B2: מה קורה בתוך Bagel כשמוסיפים רכיב. B3: ארבע החלטות מימוש מכוונות.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Backup 1: entities and components -->
+  <section class="slide content-slide" data-backup data-title="ישויות ורכיבים">
+    <div class="kicker">ממה כל ישות בנויה</div>
+    <h2>ישויות ורכיבים</h2>
+    <div class="ec-grid">
+      <div class="panel" style="padding: 22px 30px 18px;">
+        <table class="matrix">
+          <thead>
+            <tr><th class="start">ישות</th><th>Position</th><th>Sprite</th><th>Body</th><th class="start">הרכיבים שלה</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Bloon</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">kinematic</td><td class="own">Bloon, PathFollower</td></tr>
+            <tr><th>Tower</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">static</td><td class="own">Tower, Cooldown, Target</td></tr>
+            <tr><th>Projectile</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">dynamic sensor</td><td class="own">Projectile, Lifetime</td></tr>
+            <tr><th>Effect</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Animation, Lifetime</td></tr>
+            <tr><th>Level</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">RoundState, Spawner, PhysicsWorld</td></tr>
+            <tr><th>Player</th><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="own">Wallet, Lives, BuildMode</td></tr>
+            <tr><th>Cursor</th><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="own">Pointer</td></tr>
+            <tr class="shared-row"><th>Button</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Button</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ec-side">
+        <div>
+          <h3>מצב על הישות, כללים בטבלה</h3>
+<pre class="code"><span class="cm">// per tower: only what can differ</span>
+<span class="kw">struct</span> <span class="ty">Tower</span>    { <span class="ty">TowerKind</span> kind; };
+<span class="kw">struct</span> <span class="ty">Cooldown</span> { <span class="kw">float</span> remainingSeconds; };
+<span class="kw">struct</span> <span class="ty">Target</span>   { <span class="ty">EntityId</span> bloon; };
+
+<span class="cm">// per kind: price, range, cooldown, ...</span>
+<span class="kw">constexpr</span> <span class="ty">TowerDefinition</span> TOWERS[] = {
+  {Land, <span class="nu">200</span>, <span class="nu">255.0f</span>, <span class="nu">0.80f</span>, Dart, ...},
+  ...
+};</pre>
+        </div>
+        <div>
+          <h3>ערכים נגזרים: הקומפיילר מחשב אותם</h3>
+<pre class="code"><span class="kw">constexpr</span> <span class="kw">auto</span> LEAK_COSTS = <span class="fn">computeLeakCosts</span>();
+<span class="kw">static_assert</span>(<span class="fn">leakCost</span>(White) == <span class="nu">85</span>);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>הטבלה: כל שורה היא סוג ישות, וכל עמודה רכיב. Position ו־Sprite משותפים כמעט לכולם, ולכן RenderSystem מציירת הכל באותה לולאה.</li>
+        <li>Body: לבלון גוף קינמטי (אנחנו מזיזים אותו), למגדל סטטי, ולקליע דינמי עם sensor (Box2D מזיז אותו ומדווח על פגיעות).</li>
+        <li>ישות Player בלי Position ובלי Sprite: היא רק מחזיקה כסף, חיים ומצב בנייה. כך אין משתנים גלובליים.</li>
+        <li>לא כל 12 הסוגים בטבלה: Decoration היא Button בלי רכיב Button, ויש גם תצוגה מקדימה, כרטיס חנות וחלונות.</li>
+        <li>מצב מול כללים: על המגדל שמור רק מה ששונה ממגדל אחר מאותו סוג: הסוג, הזמן עד הירייה הבאה, והמטרה. המחיר, הטווח וזמן הטעינה נקראים מהטבלה TOWERS לפי הסוג. אין עותק שלהם על הישות.</li>
+        <li>ערכים נגזרים: מחיר הבריחה של כל שכבה מחושב פעם אחת בזמן קומפילציה. רק משתנה constexpr מחייב את הקומפיילר לחשב, ו־static_assert מוודא את התוצאה (D49).</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Backup 2: how we use Bagel -->
+  <section class="slide content-slide" data-backup data-title="איך אנחנו משתמשים ב־Bagel">
+    <div class="kicker">עוקבים אחרי בלון אחד בתוך המנוע</div>
+    <h2>איך אנחנו משתמשים ב־Bagel</h2>
+    <div class="flow">
+      <div class="panel flow-step">
+        <h3><span class="num">1</span>factory בונה את הבלון<span class="where">entities/bloon.cpp</span></h3>
+        <p>רק factories יוצרות ישויות. הן קוראות את השורה של השכבה בטבלה ומוסיפות רכיבים.</p>
+<pre class="code"><span class="ty">Entity</span> bloon = <span class="fn">createEntityChecked</span>();
+<span class="fn">addComponent</span>(bloon, <span class="ty">Position</span>{x, y});
+<span class="fn">addComponent</span>(bloon, <span class="ty">Bloon</span>{layer});
+<span class="fn">addComponent</span>(bloon, follower);  <span class="cm">// PathFollower</span></pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">2</span>המנוע מדליק ביט במסכה<span class="where">engine/bagel.h</span></h3>
+        <p>ביט אחד לכל סוג רכיב, ואז הערך נשמר ב־store של אותו סוג.</p>
+<pre class="code">_masks[e.id].<span class="fn">set</span>(<span class="ty">ComponentInfo</span>&lt;T&gt;::Index);
+_changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log for queries</span>
+<span class="ty">StoreType</span>&lt;T&gt;::<span class="ty">Type</span>::<span class="fn">add</span>(e, val);</pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">3</span>אנחנו בוחרים את ה־store<span class="where">components/components.h</span></h3>
+        <p>specialization אחד לכל רכיב, כולם בקובץ אחד, כך שכל הקבצים מסכימים.</p>
+<pre class="code"><span class="kw">template</span> &lt;&gt; <span class="kw">struct</span> <span class="ty">StoreType</span>&lt;<span class="ty">PathFollower</span>&gt; {
+    <span class="kw">using</span> <span class="ty">Type</span> = <span class="ty">DenseStore</span>&lt;<span class="ty">PathFollower</span>&gt;;
+};</pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">4</span>מערכת מוצאת אותו<span class="where">path_movement_system.cpp</span></h3>
+        <p>לפי מסכה: נבנית פעם אחת, ובכל צעד עוברים על הישויות שמתאימות לה.</p>
+<pre class="code"><span class="kw">static const</span> <span class="ty">Mask</span> mask = <span class="fn">maskOf</span>&lt;<span class="ty">Position</span>, <span class="ty">PathFollower</span>&gt;();
+<span class="fn">forEachEntity</span>(mask, [&amp;](<span class="ty">Entity</span> bloon) {
+    <span class="ty">PathFollower</span>&amp; f = <span class="fn">component</span>&lt;<span class="ty">PathFollower</span>&gt;(bloon);
+    f.distance += f.speedPixelsPerSecond * step; ...</pre>
+      </div>
+    </div>
+    <div class="footnote"><b>איטרציה:</b> אנחנו רצים על המנוע של הרצאה 8, אבל השארנו את <code class="inline">forEachEntity</code> שלנו: הוא בודק את המסכה של כל id שהונפק. ה־ids ממוחזרים, ולכן הסריקה קצרה: <b>722 ids</b> בשיא של <b>671 ישויות חיות</b> בבדיקת העומס.</div>
+    <aside class="notes">
+      <ul>
+        <li>נעקוב אחרי בלון אחד מהיצירה ועד שמערכת מוצאת אותו.</li>
+        <li>1. createBloon ב־src/entities: מבקשת id מהמנוע ומוסיפה רכיבים. createEntityChecked רק מוודאת שלא קיבלנו את ה־id ששמור אצלנו כ"אין ישות" (65535).</li>
+        <li>2. addComponent במנוע: מדליק ביט במסכה של הישות לפי האינדקס של סוג הרכיב, ושומר את הערך ב־store שנבחר לסוג. במנוע של הרצאה 8 הוא גם רושם את השינוי ביומן בשביל ה־Query. אנחנו לא משתמשים ב־Query, ולכן CleanupSystem מרוקנת את היומן עם World::flush (D57).</li>
+        <li>3. StoreType: כל ה־specializations נמצאים בקובץ אחד, components.h, וכל קובץ שמשתמש ברכיב כולל רק אותו. אחרת שני קבצים יכלו "לראות" אחסון שונה לאותו רכיב (D30).</li>
+        <li>4. המסכה נבנית בשימוש הראשון (static const מקומי) ולא באתחול סטטי, כי ComponentInfo&lt;T&gt;::Index נקבע באתחול דינמי, ואין סדר מובטח ביניהם.</li>
+        <li>אם ישאל למה לא Query: עדכנו למנוע של הרצאה 8 בשינוי מינימלי, בלי לשנות את הלולאה של כל המערכות. בגלל מחזור ה־ids הסריקה קצרה: ה־id הגבוה ביותר קרוב לשיא הישויות החיות.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- Backup 3: trade-offs -->
+  <section class="slide content-slide" data-backup data-title="החלטות מימוש שבחרנו">
+    <div class="kicker">בכוונה, ומתועד ב־<span dir="ltr">docs/decisions.md</span></div>
+    <h2>החלטות מימוש שבחרנו</h2>
+    <div class="tradeoffs">
+      <div class="panel tradeoff">
+        <h3>סורקים כל id, לא Query</h3>
+        <dl>
+          <dt>למה</dt><dd>עברנו למנוע של הרצאה 8 בשינוי הקטן ביותר (D57).</dd>
+          <dt>מחיר</dt><dd>כל מערכת בודקת כל id שהונפק. מחזור ה־ids שומר את זה קרוב למספר הישויות החיות.</dd>
+        </dl>
+      </div>
+      <div class="panel tradeoff">
+        <h3>מטרה היא id פשוט, שנבדק שוב</h3>
+        <dl>
+          <dt>למה</dt><dd>המנוע ממחזר ids, ואין לו generation counter.</dd>
+          <dt>מחיר</dt><dd>Attack בודקת שוב את המסכה של המטרה לפני ירייה. המטרות מחושבות מחדש בכל צעד.</dd>
+        </dl>
+      </div>
+      <div class="panel tradeoff">
+        <h3>Targeting קוראת את Box2D לפני הסנכרון</h3>
+        <dl>
+          <dt>למה</dt><dd>מקום אחד מעתיק בלונים ל־Box2D: Physics, פעם אחת בכל צעד.</dd>
+          <dt>מחיר</dt><dd>בדיקת הטווח רואה בלונים באיחור של צעד: עד 4 פיקסלים.</dd>
+        </dl>
+      </div>
+      <div class="panel tradeoff">
+        <h3>בלי reference לרכיב לאורך יצירת ישות</h3>
+        <dl>
+          <dt>למה</dt><dd>המערכים של המנוע גדלים עם <code class="inline">realloc</code> ועלולים לזוז (D36).</dd>
+          <dt>מחיר</dt><dd>מעתיקים את הערך לפני שיוצרים ישות. נבדק עם AddressSanitizer.</dd>
+        </dl>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>ארבע החלטות שעשינו בכוונה. כולן מתועדות ב־decisions.md.</li>
+        <li>סריקת ids: forEachEntity עוברת על כל ה־ids ובודקת מסכה. Query של הרצאה 8 שומר רשימה של התאמות, אבל המעבר אליו משנה את הלולאה של כל מערכת. בזכות מחזור ה־ids, ה־id הגבוה קרוב לשיא הישויות החיות.</li>
+        <li>מטרה כ־id: אין generation counter, ולכן id של בלון שנמחק יכול לעבור לישות חדשה. AttackSystem בודקת שלישות יש עדיין מסכה של בלון, ו־TargetingSystem מחשבת את המטרה מחדש בכל צעד, לפני Attack.</li>
+        <li>סדר Targeting: TargetingSystem שואלת את Box2D לפני ש־PhysicsSystem מעתיקה את מיקומי הבלונים לגופים. זו בחירה: נקודת סנכרון אחת בצעד. המחיר: בדיקת הטווח רואה מיקום של צעד קודם, לכל היותר 240 / 60 = 4 פיקסלים בבלון אדום. סיבוב הספרייט של המגדל כבר משתמש במיקום החדש.</li>
+        <li>references: המערכים של המנוע גדלים ב־realloc. reference לרכיב שנלקח לפני יצירת ישות שמוסיפה רכיב מאותו סוג עלול להצביע לזיכרון ששוחרר. הכלל: להעתיק לפני היצירה (conventions §4.13). ASan אישר שאין שימוש בזיכרון ששוחרר.</li>
+      </ul>
+    </aside>
+  </section>
+
+</main>
+<div class="notes-panel" id="notesPanel" aria-live="polite"></div>
+<button class="nav-button" id="previousSlide" type="button" aria-label="השקופית הקודמת">&#8249;</button>
+<button class="nav-button" id="nextSlide" type="button" aria-label="השקופית הבאה">&#8250;</button>
+<script src="deck.js"></script>
+</body>
+</html>

@@ -42,10 +42,13 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // In a right-to-left deck the left arrow moves forward, like the on-screen buttons.
+    const forwardArrow = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const backArrow = forwardArrow === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
     switch (event.key) {
-      case "ArrowRight": case "ArrowDown": case "PageDown": case " ": case "Enter":
+      case forwardArrow: case "ArrowDown": case "PageDown": case " ": case "Enter":
         show(current + 1); break;
-      case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace":
+      case backArrow: case "ArrowUp": case "PageUp": case "Backspace":
         show(current - 1); break;
       case "Home": show(0); break;
       case "End": show(slides.length - 1); break;

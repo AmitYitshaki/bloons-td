@@ -60,7 +60,7 @@
         <div class="cost-label">Lives lost when it escapes = every layer still inside it</div>
         <ul class="rules">
           <li><b>One hit removes one layer:</b> the bloon is destroyed and its children take its place on the path.</li>
-          <li><b>Inner layers are faster:</b> a red <span class="bloon mini red"></span> is three times as fast as a white <span class="bloon mini white"></span>.</li>
+          <li><b>Inner layers are faster:</b> a red <span class="bloon mini red"></span> is three times as fast as <span class="nowrap">a white <span class="bloon mini white"></span>.</span></li>
         </ul>
       </div>
     </div>
@@ -145,8 +145,8 @@
         <li>רכיב: struct פשוט בלי פונקציות. כל 28 הרכיבים trivially copyable (המנוע מעתיק אותם עם malloc/realloc), ו־static_assert בודק את זה.</li>
         <li>מערכת: struct עם פונקציה סטטית update בלבד. כל מערכת מוצאת את הישויות שלה לפי מסכת רכיבים.</li>
         <li>יצירה רק ב־factories. מחיקה: מערכת מוסיפה DestroyRequest, ורק CleanupSystem מוחקת בסוף הצעד.</li>
-        <li>אירועים: Popped מוסיפה CollisionSystem וצורכת PopSystem. נראה את זה בשקופית "One Hit".</li>
-        <li>אם ישאל על כל סוגי הישויות או על איך המנוע עובד מבפנים: בנספח (Entities and Components, How We Use Bagel).</li>
+        <li>אירועים: Popped מוסיפה CollisionSystem וצורכת PopSystem. נראה את זה בשקופית של הפגיעה (שקופית 7).</li>
+        <li>אם ישאל על כל סוגי הישויות או על איך המנוע עובד מבפנים: בשקופיות הגיבוי B1 ו־B2.</li>
       </ul>
     </aside>
   </section>
