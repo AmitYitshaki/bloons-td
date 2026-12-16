@@ -48,6 +48,47 @@ td, th { text-align: right; padding: 5px 6px; border-bottom: 1px solid #e4d4b1; 
 th { color: #8a5a2e; }
 td.english { direction: ltr; unicode-bidi: isolate; }
 .keys { margin-top: 14px; color: #6b5440; }
+h2 { font-size: 15pt; margin: 0 0 6px; color: #5b3a1f; }
+h3 { font-size: 12.5pt; margin: 12px 0 3px; }
+pre { direction: ltr; text-align: left; margin: 4px 0 6px; padding: 7px 10px; background: #2a1d12; color: #f1e6cf;
+      border-radius: 4px; font: 10.5pt/1.45 Consolas, "Cascadia Code", monospace; white-space: pre-wrap; }
+code { direction: ltr; unicode-bidi: isolate; font-family: Consolas, monospace; background: #f1e6cf; padding: 0 3px; border-radius: 3px; }
+"""
+
+
+COMMANDS_PAGE = """
+<section class="page">
+<h2>פקודות שימושיות</h2>
+<p>כל הפקודות רצות מתיקיית השורש של הפרויקט, ב־PowerShell. הן משתמשות בבניית ה־Release שב־<code>build/clion-release</code>, שנבנית מ־CLion (פרופיל Release).</p>
+
+<h3>1. הפעלת המשחק במצב רגיל</h3>
+<p>בקובץ <code>build/clion-release/game.cfg</code> צריך להיות <code>mode = normal</code> (זו ברירת המחדל). רק אזהרות ושגיאות מופיעות בקונסול.</p>
+<pre>.\\build\\clion-release\\bloons_td.exe</pre>
+
+<h3>2. הפעלת המשחק במצב פיתוח (development)</h3>
+<p>משנים ב־<code>build/clion-release/game.cfg</code> ל־<code>mode = development</code>, סוגרים את המשחק אם הוא פתוח, ומפעילים עם אותה פקודה. המשחק כותב <code>game.log</code> ו־<code>performance.csv</code> לתיקייה <code>build/clion-release/logs/</code>. כל הרצה מחליפה את הקבצים הקודמים.</p>
+<pre>.\\build\\clion-release\\bloons_td.exe</pre>
+<p>בשביל בניית Debug (עם debugger), בלי CLion:</p>
+<pre>cmake --preset debug
+cmake --build --preset debug
+.\\build\\debug\\bloons_td.exe</pre>
+
+<h3>3. הרצת הסימולציה החוזרת (מדידת הביצועים)</h3>
+<p>התסריט בונה את ה־replay, פותח את המשחק, משחק את כל 10 הסיבובים דרך החנות האמיתית וסוגר את החלון. <b>לא להזיז את העכבר מעל החלון</b> בזמן ההרצה. כל הרצה נשמרת בתיקייה משלה תחת <code>build/clion-release/replay/runs/</code>.</p>
+<pre>.\\tools\\run_performance_replay.ps1</pre>
+<p>אותה הרצה בלי חלון, עם renderer תוכנה (הזמנים לא ניתנים להשוואה להרצה עם חלון):</p>
+<pre>.\\tools\\run_performance_replay.ps1 -Offscreen</pre>
+
+<h3>4. הבדיקות האוטומטיות</h3>
+<p><code>simulation_test</code> בודק את החוקים, את הפיזיקה ומשחקים שלמים בלי חלון.</p>
+<pre>cmake --preset tests
+cmake --build --preset tests
+ctest --preset tests</pre>
+
+<h3>5. המצגת וההערות</h3>
+<p>המצגת: לפתוח את <code>presentation/index.html</code> בדפדפן (F מסך מלא, N הערות). אחרי שינוי בהערות, לבנות מחדש את הקובץ הזה:</p>
+<pre>python presentation\\build_speaker_notes.py</pre>
+</section>
 """
 
 
@@ -110,7 +151,7 @@ def writeNotesPage(slides, pagePath):
         for index, (label, title, time, notes) in enumerate(slides, start=1))
     pagePath.write_text(
         "<!DOCTYPE html><html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\">"
-        f"<title>Speaker notes</title><style>{PAGE_STYLE}</style></head><body>{cover}{pages}</body></html>",
+        f"<title>Speaker notes</title><style>{PAGE_STYLE}</style></head><body>{cover}{COMMANDS_PAGE}{pages}</body></html>",
         encoding="utf-8")
 
 
