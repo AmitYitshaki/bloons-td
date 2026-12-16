@@ -12,12 +12,12 @@ struct Bloon {
 };
 
 // Progress along the level path. `distance` is the travelled distance from the path start;
-// `segment` and `segmentStartDistance` cache which path segment the bloon is on, so moving a
-// bloon does not search the path from the start every step.
+// `segment` caches which path segment the bloon is on, so moving a bloon does not search the
+// path from the start every step. Where that segment starts is read from PATH_POINT_DISTANCES
+// (D49), not stored here.
 // Dense: every bloon has it.
 struct PathFollower {
     int segment = 0;
-    float segmentStartDistance = 0.0f;
     float distance = 0.0f;
     float speedPixelsPerSecond = 0.0f;
 };

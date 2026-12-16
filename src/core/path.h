@@ -1,17 +1,14 @@
-// Geometry of the level path (data/map.h): segment lengths, and converting a travelled
-// distance into a point on the path. Used by PathMovementSystem and by createBloon.
+// Geometry of the level path (data/map.h): converting a travelled distance into a point on the
+// path. Segment lengths are not computed here: they come from PATH_POINT_DISTANCES and
+// PATH_LENGTH, which the compiler fills in (D49). Used by PathMovementSystem, AttackSystem
+// and createBloon.
 #pragma once
 
 #include "components/components.h"
 #include "core/vec2.h"
+#include "data/map.h"
 
 namespace bloons {
-
-// Length of path segment `segment` (from PATH_POINTS[segment] to PATH_POINTS[segment + 1]).
-float pathSegmentLength(int segment);
-
-// Total length of the path, from the first point to the last.
-float pathTotalLength();
 
 // A PathFollower placed `distance` pixels along the path (clamped to the path), with its
 // segment cache filled in. Searches the path from the start: use only when creating a bloon.

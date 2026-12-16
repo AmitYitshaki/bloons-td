@@ -4,6 +4,7 @@
 
 #include "data/sprites.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -33,12 +34,27 @@ constexpr const LayerDefinition& layerDefinition(LayerKind layer) { return LAYER
 
 // Lives lost when a bloon of this layer escapes: the layer itself plus every layer inside it.
 // The same number is the money a fully popped bloon is worth and the count of bloon entities
-// it creates during its life.
-constexpr int leakCost(LayerKind layer)
+// it creates during its life. The recursion runs only at compile time, to fill LEAK_COSTS (D49).
+constexpr int computeLeakCost(LayerKind layer)
 {
     const LayerDefinition& definition = layerDefinition(layer);
-    return definition.childCount == 0 ? 1 : 1 + definition.childCount * leakCost(definition.child);
+    return definition.childCount == 0 ? 1 : 1 + definition.childCount * computeLeakCost(definition.child);
 }
+
+constexpr std::array<int, std::size(LAYERS)> computeLeakCosts()
+{
+    std::array<int, std::size(LAYERS)> costs{};
+    for (std::size_t layer = 0; layer < costs.size(); ++layer) {
+        costs[layer] = computeLeakCost(static_cast<LayerKind>(layer));
+    }
+    return costs;
+}
+
+// One row per LayerKind, computed by the compiler.
+constexpr std::array<int, std::size(LAYERS)> LEAK_COSTS = computeLeakCosts();
+
+constexpr int leakCost(LayerKind layer) { return LEAK_COSTS[static_cast<int>(layer)]; }
+
 static_assert(leakCost(LayerKind::Red) == 1);
 static_assert(leakCost(LayerKind::Blue) == 2);
 static_assert(leakCost(LayerKind::Yellow) == 5);

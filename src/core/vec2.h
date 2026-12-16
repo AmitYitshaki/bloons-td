@@ -17,6 +17,29 @@ constexpr Vec2 operator*(Vec2 vector, float scale) { return {vector.x * scale, v
 
 inline float length(Vec2 vector) { return std::sqrt(vector.x * vector.x + vector.y * vector.y); }
 
+// Square root usable at compile time (std::sqrt is not constexpr in C++20), for tables derived from
+// the map data (D49). Newton's method from above: the estimate falls every iteration until it
+// stops changing. Use std::sqrt at run time.
+constexpr float compileTimeSquareRoot(float value)
+{
+    if (value <= 0.0f) {
+        return 0.0f;
+    }
+    float estimate = value > 1.0f ? value : 1.0f;   // never below the root
+    while (true) {
+        const float next = 0.5f * (estimate + value / estimate);
+        if (next >= estimate) {
+            return estimate;
+        }
+        estimate = next;
+    }
+}
+
+constexpr float compileTimeLength(Vec2 vector)
+{
+    return compileTimeSquareRoot(vector.x * vector.x + vector.y * vector.y);
+}
+
 // Unit vector in the direction of `vector`, or (0, -1) (straight up) for a zero vector, so a
 // caller never divides by zero when two points coincide.
 inline Vec2 normalized(Vec2 vector)
