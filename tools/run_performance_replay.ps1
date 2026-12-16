@@ -39,8 +39,12 @@ try {
     $replayOptions = @()
     if ($Offscreen) { $replayOptions += '--offscreen' }
     $startedAt = [DateTime]::UtcNow
-    & $replayExecutable @replayOptions
+    # The game logs to stderr. Windows PowerShell 5.1 turns those lines into errors, which 'Stop'
+    # would make fatal, so the replay's own exit code decides success.
+    $ErrorActionPreference = 'Continue'
+    & $replayExecutable @replayOptions 2>&1 | ForEach-Object { "$_" }
     $replayExitCode = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
 
     $runName = $startedAt.ToString('yyyyMMdd-HHmmss-fff') + "-$PID"
     $resultsDirectory = Join-Path (Join-Path $replayDirectory 'runs') $runName
