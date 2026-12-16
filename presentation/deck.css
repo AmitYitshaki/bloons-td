@@ -473,7 +473,17 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
 .summary ul { margin: 0; padding-left: 26px; font-size: 25px; line-height: 1.45; color: var(--ink-soft); }
 .summary li { margin-bottom: 12px; }
 .summary b { color: var(--ink); }
-.thanks { margin-top: 44px; display: flex; align-items: center; gap: 30px; }
+/* "What we would measure next": four small clickable items under the summary. */
+.next { margin-top: 30px; }
+.next-title { font: 700 26px var(--heading-font); color: var(--wood); margin-bottom: 12px; }
+.next-items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.next-item {
+  padding: 14px 20px; border-radius: 16px;
+  background: var(--parchment-deep); border: 2px solid transparent;
+  font-size: 20px; line-height: 1.35; color: var(--ink-soft);
+}
+.next-item b { display: block; font: 700 22px var(--heading-font); color: var(--ink); margin-bottom: 4px; }
+.thanks { margin-top: 30px; display: flex; align-items: center; gap: 30px; }
 .thanks h3 { font-size: 52px; color: var(--ink); }
 
 /* ---------- Deck chrome ---------- */

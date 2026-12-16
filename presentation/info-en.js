@@ -24,6 +24,11 @@ window.DECK_INFO = {
   "component:DialogElement": ["DialogElement · Tagged", "Marks the parts of an open dialog. A dialog is open exactly while such entities exist, and the game pauses meanwhile (D39)."],
   "component:PhysicsDebugView": ["PhysicsDebugView · Tagged", "The F1 debug view is on. It lives on the level, so a restart turns it off too."],
 
+  "next:stores": ["All Sparse, all Dense", "Run the same replay twice more: once with every component in a SparseStore and once with every one in a DenseStore (tags stay tags). Only components.h changes. That shows how much our mixed choice is worth, instead of arguing it from the access pattern."],
+  "next:query": ["Query instead of a scan", "Today every system tests the mask of every issued id. The lecture 8 Query keeps the matching entities from the change log. Moving the systems to it and running the same replay would show what the scan costs us."],
+  "next:cache": ["Cache misses per store", "Our claim about Dense being faster comes from the access pattern, not from a measurement. Windows blocked the hardware counters with our rights; a profiler with them (or Linux perf) would show the cache misses of each store."],
+  "next:scale": ["Thousands of bloons", "A replay that spawns thousands of bloons would show where step time stops growing in a straight line with the entity count, and whether the limit is the ECS loops or the Box2D broadphase. Note: EntityId is 16-bit and the engine allows MaxEntities = 1000 today."],
+
   "eval:frame": ["0.3% of a frame", "Round 10 median: about 52 µs per step, out of 16,667 µs in a 60 Hz frame. In normal play there is about one step per frame."],
   "eval:entities": ["207 live entities", "The highest of the samples, taken every 300 frames, so the true peak may be a little higher. A separate load test reached 671 live entities."],
   "eval:memory": ["120 MiB process memory", "The whole process, including the renderer and textures, and already this high in round 1. A separate run with no renderer and 638 live entities used about 9.3 MiB."],

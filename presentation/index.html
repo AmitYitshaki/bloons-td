@@ -439,6 +439,15 @@
         </ul>
       </div>
     </div>
+    <div class="next">
+      <div class="next-title">What we would measure next</div>
+      <div class="next-items">
+        <div class="next-item" data-info="next:stores"><b>All Sparse, all Dense</b>Same replay, one store for every component, against our mix.</div>
+        <div class="next-item" data-info="next:query"><b>Query instead of a scan</b>The lecture 8 Query against our id scan, step for step.</div>
+        <div class="next-item" data-info="next:cache"><b>Cache misses per store</b>With a profiler that has the rights Windows refused us.</div>
+        <div class="next-item" data-info="next:scale"><b>Thousands of bloons</b>Where step time stops growing in a straight line, and why.</div>
+      </div>
+    </div>
     <div class="thanks">
       <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <h3>Thank you. Questions?</h3>
@@ -448,6 +457,7 @@
       <p>לסיכום. בנינו <b>שלב מלא</b>: עשרה סיבובים, שמונה מגדלים וחמש שכבות בלונים, עם חנות, הצבה ביבשה ובמים, ניצחון והפסד.</p>
       <p>מבחינת ECS, הרכיבים שלנו הם <b>נתונים בלבד</b>, ולכל אחד בחרנו את האחסון שמתאים לו. יש 22 מערכות בלי מצב, שרצות <b>בסדר קבוע</b>. אירועים הם תגיות, מחיקה קורית רק בסוף הצעד, ואין משתנים גלובליים.</p>
       <p>ומבדיקת העומס ראינו שצעד משחק <b>זול מאוד</b> ביחס לפריים, שהזמן שלו עולה עם מספר הישויות, ושהזיכרון של התהליך נקבע בעיקר על ידי הגרפיקה.</p>
+      <p>ויש כמה דברים שהיינו רוצים <b>למדוד בהמשך</b>. הראשון: להריץ את אותו תסריט כשכל הרכיבים Sparse, ואחר כך כשכולם Dense, ולראות כמה הבחירה המעורבת שלנו באמת משנה. השני: להחליף את הסריקה של כל ה־ids ב־<b>Query</b> של הרצאה 8 ולהשוות. השלישי: למדוד <b>cache misses</b> לכל סוג אחסון, עם כלי שיש לו את ההרשאות ש־Windows לא נתן לנו. והרביעי: לדחוף את המשחק ל<b>אלפי בלונים</b> ולראות איפה זמן הצעד מפסיק לגדול בקו ישר, והאם הצוואר הוא ה־ECS או Box2D.</p>
       <p>תודה רבה, נשמח לשאלות.</p>
     </aside>
   </section>
