@@ -376,7 +376,20 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
 .store .uses b { font-family: var(--heading-font); font-size: 21px; color: var(--wood); display: block; margin-bottom: 4px; }
 
 /* ---------- Slide: one frame ---------- */
-.frame { display: grid; grid-template-columns: 1fr 1.55fr 1fr; gap: 26px; margin-top: 36px; align-items: start; }
+.frame { display: grid; grid-template-columns: 1fr 1.55fr 1fr; gap: 52px; margin-top: 36px; align-items: start; }
+/* An arrow between the three phases shows the order inside one frame. */
+.phase { position: relative; }
+.phase + .phase::before {
+  content: "→"; position: absolute; left: -44px; top: 26px;
+  font: 700 36px var(--heading-font); color: var(--wood-light);
+}
+[dir="rtl"] .phase + .phase::before { content: "←"; left: auto; right: -44px; }
+/* "× 0–N": the game step repeats a varying number of times per frame. */
+.phase h3 .repeat {
+  margin-left: 12px; padding: 2px 14px; border-radius: 999px; vertical-align: 3px;
+  background: #f3b65c; color: var(--wood-dark); font: 700 22px var(--heading-font);
+}
+[dir="rtl"] .phase h3 .repeat { margin-left: 0; margin-right: 12px; }
 .phase { padding: 26px 26px 28px; }
 .phase h3 { font-size: 30px; margin-bottom: 4px; color: var(--ink); }
 .phase .when { font-size: 22px; color: var(--ink-soft); margin-bottom: 18px; }

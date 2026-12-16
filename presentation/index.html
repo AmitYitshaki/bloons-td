@@ -221,8 +221,8 @@
         </div>
       </div>
       <div class="panel phase sim">
-        <h3>Simulation</h3>
-        <div class="when">0 or more fixed steps of 1/60 s, while the game is running</div>
+        <h3>Game Step <span class="repeat">× 0–N</span></h3>
+        <div class="when">Once for every 1/60 s that passed. Not while paused.</div>
         <div class="systems">
           <div class="sys"><i>7</i>Spawn</div>
           <div class="sys"><i>8</i>PathMovement</div>
@@ -250,12 +250,12 @@
       </div>
     </div>
     <div class="frame-notes">
-      <div class="owner"><b>Fixed step:</b> the simulation always advances in steps of <b>1/60 s</b>, however fast the screen draws. The same game gives the same result.</div>
+      <div class="owner"><b>Order in a frame:</b> Input, then the game step <b>0, 1 or more times</b>, then Render. At 60 FPS: one step per frame. At 144 FPS: most frames have none. At 30 FPS: two.</div>
       <div class="owner"><b>Who moves what:</b> our rules move a bloon and Physics copies it <b>into</b> Box2D. Box2D moves a projectile and Physics copies it <b>out</b> for drawing.</div>
     </div>
     <aside class="notes">
       <ul>
-        <li>כל פריים: קלט פעם אחת, אחר כך אפס או יותר צעדי סימולציה קבועים של 1/60 שנייה, ואז ציור פעם אחת.</li>
+        <li>כל פריים: קלט פעם אחת, אחר כך צעד המשחק אפס פעמים או יותר (פעם אחת לכל 1/60 שנייה שעברה), ואז ציור פעם אחת.</li>
         <li>ה־accumulator מפריד בין קצב הציור לקצב הסימולציה: במחשב מהיר יש פריימים בלי צעד, ובמחשב איטי כמה צעדים בפריים. התקרה של 0.25 שנייה מונעת "סחרור" אחרי עצירה, למשל ב־debugger (D19).</li>
         <li>הסימולציה רצה ב־Preparing וב־Active, כדי שקליעים ואפקטים יסיימו בין סיבובים (D28). היא נעצרת ב־Won/Lost וכשחלון דיאלוג פתוח.</li>
         <li>אחרי שלב הקלט רצה גם CleanupSystem (לא מופיעה בציור), כי Restart מסמן את כל המשחק הישן למחיקה.</li>
@@ -268,7 +268,7 @@
 
   <!-- One hit -->
   <section class="slide content-slide" data-title="One Hit, from Collision to Cleanup">
-    <div class="kicker">INSIDE ONE SIMULATION STEP</div>
+    <div class="kicker">INSIDE ONE GAME STEP</div>
     <h2>One Hit, from Collision to Cleanup</h2>
     <div class="hit-visual">
       <div class="dart" aria-hidden="true"></div>
@@ -319,7 +319,7 @@
     </div>
     <aside class="notes">
       <ul>
-        <li>הכל קורה בתוך צעד סימולציה אחד.</li>
+        <li>הכל קורה בתוך צעד משחק אחד.</li>
         <li>Physics: Box2D מזיז את החץ. הצורה של החץ היא sensor שמסונן רק לקטגוריית בלון, ולבלון יש enableSensorEvents. כשהם נוגעים, Box2D רושם אירוע התחלת מגע.</li>
         <li>Collision: קוראת את b2World_GetSensorEvents. בדרך מה־shape לישות: b2Shape_GetBody ואז b2Body_GetUserData, שבו שמרנו את ה־id. חץ מסמן Popped על הבלון. פצצה מריצה queryCircle ברדיוס הפיצוץ ומסמנת את כולם. קליע נעלם בפגיעה הראשונה (D14), ולכן אירועים נוספים שלו באותו צעד מדולגים.</li>
         <li>Pop: לכל בלון עם Popped: $1, ילדים לפי הטבלה LAYERS, ממוקמים סביב המרחק של ההורה במסלול (צהוב: שני כחולים, 18 פיקסלים זה מזה), אפקט פיצוץ בצבע השכבה, ו־DestroyRequest על ההורה.</li>
@@ -346,7 +346,7 @@
       </div>
       <div class="results">
         <div class="panel chart-panel">
-          <h3>Simulation time per step</h3>
+          <h3>Time per game step</h3>
           <div class="sub">Bar: median of 5 runs. Line: fastest to slowest run.</div>
           <svg width="940" height="316" viewBox="0 0 940 316" role="img" aria-label="Median simulation time per step: round 1, 7.4 microseconds; round 9, 47.3; round 10, 52.1">
             <g stroke="#e4d4b1" stroke-width="1.5">
