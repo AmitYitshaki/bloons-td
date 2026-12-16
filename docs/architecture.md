@@ -147,7 +147,7 @@ present()
 | 15 | LifetimeSystem | `Lifetime` ← `DestroyRequest` |
 | 16 | RoundEndSystem | Active, ה־Spawner סיים, ואין בלונים ← בונוס, round++, Preparing |
 | 17 | GameEndSystem | חיים ≤ 0 ← Lost (נבדק ראשון). round == 10 ← Won |
-| 18 | CleanupSystem 🧱 | שלושה מעברים: `b2DestroyBody` ← `b2DestroyWorld` (של Level שנמחק) ← `World::destroyEntity` |
+| 18 | CleanupSystem 🧱 | שלושה מעברים: `b2DestroyBody` ← `b2DestroyWorld` (של Level שנמחק) ← `World::destroyEntity`. בסוף, `World::flush()` מרוקנת את יומן השינויים של המנוע (D57) |
 
 **ציור, בכל פריים (`systems/render/`)**
 | # | מערכת | אחריות |

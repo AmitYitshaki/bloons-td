@@ -2,13 +2,23 @@
 #include <bit>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <type_traits>
 
 namespace bagel
 {
+	///// may freely change these values to fit your game /////
 	constexpr inline int MaxComponents = 35;
-	using EntityId = unsigned short;
+	constexpr inline int MaxEntities = 1000;
+	///////////////////////////////////////////////////////////
 
+	static_assert(MaxComponents > 0 && MaxComponents <= 64, "Mask supports up to 64 components");
+	static_assert(MaxEntities > 0 && MaxEntities <= UINT32_MAX);
+
+	using EntityId = std::conditional_t<
+		MaxEntities <= UINT8_MAX, std::uint8_t,
+		std::conditional_t<MaxEntities <= UINT16_MAX, std::uint16_t,
+			std::uint32_t>>;
 	using MaskType = std::conditional_t<
 		MaxComponents<=8, std::uint_fast8_t,
 		std::conditional_t<MaxComponents<=16, std::uint_fast16_t,
@@ -77,6 +87,12 @@ namespace bagel
 		}
 		T& operator[](int idx) { return _arr[idx]; }
 		const T& operator[](int idx) const { return _arr[idx]; }
+		void clear() { _size = 0; }
+		void remove(int idx) { _arr[idx] = _arr[--_size]; }
+		void dropFront(int n) {
+			std::memmove(_arr, _arr + n, sizeof(T) * (_size - n));
+			_size -= n;
+		}
 	private:
 		T*  _arr = static_cast<T*>(std::malloc(sizeof(T) * N));
 		int _size = 0;
@@ -148,30 +164,134 @@ namespace bagel
 	class World : public NoInstance
 	{
 	public:
+		class Query
+		{
+		public:
+			explicit Query(int id) : _id(id) {}
+			int id() const { return _id; }
+
+			bool hasNext() {
+				auto& qd = _queries[_id];
+				do {
+					while (_i < qd.ids.size() && !_masks[qd.ids[_i]].test(qd.mask)) {
+						qd.dropped.push(qd.ids[_i]);
+						qd.ids.remove(_i);
+					}
+					if (_i < qd.ids.size())
+						return true;
+				} while (catchUp(_id));
+				_i = 0;
+				return false;
+			}
+			Entity next() { return {_queries[_id].ids[_i++]}; }
+		private:
+			static bool catchUp(int id) {
+				auto& qd = _queries[id];
+				_seen.clear();
+				for (int i = 0; i < qd.dropped.size(); ++i)
+					see(qd.dropped[i], false);
+				for (int i = 0; i < qd.removed.size(); ++i)
+					see(qd.removed[i], true);
+				for (int c = qd.cursor; c < _changes.size(); ++c) {
+					const Change& ch = _changes[c];
+					const bool was = ch.prev.test(qd.mask);
+					if (was != ch.next.test(qd.mask))
+						see(ch.id, was);
+				}
+				qd.cursor = _changes.size();
+				qd.dropped.clear();
+				qd.removed.clear();
+
+				bool pushed = false;
+				for (int i = 0; i < _seen.size(); ++i) {
+					const Seen s = _seen[i];
+					const bool is = _masks[s.id].test(qd.mask);
+					if (!s.inIds && is) {
+						qd.ids.push(s.id);
+						pushed = true;
+					} else if (s.inIds && !is)
+						qd.removed.push(s.id);
+				}
+				return pushed;
+			}
+			static void see(EntityId id, bool inIds) {
+				for (int i = 0; i < _seen.size(); ++i)
+					if (_seen[i].id == id)
+						return;
+				_seen.push({id, inIds});
+			}
+
+			struct Seen
+			{
+				EntityId id;
+				bool inIds;
+			};
+			static inline DynamicBag<Seen,50> _seen;
+
+			int _id;
+			int _i = 0;
+		};
+
+		static Query createQuery(Mask m) {
+			int id;
+			if (_freeQueries.size() > 0) {
+				id = _freeQueries.pop();
+				_queries[id].mask = m;
+			} else {
+				id = _queries.size();
+				_queries.push({m, {}, {}, {}, 0});
+			}
+			_queries[id].cursor = _changes.size();
+			for (int e = 0; e < _masks.size(); ++e)
+				if (_masks[e].test(m))
+					_queries[id].ids.push(static_cast<EntityId>(e));
+			return Query{id};
+		}
+		template <class... Ts>
+		static Query createQuery() {
+			Mask m{0};
+			(m.set(ComponentInfo<Ts>::Index), ...);
+			return createQuery(m);
+		}
+		static void destroyQuery(Query q) {
+			_queries[q.id()].mask = Mask{0};
+			_queries[q.id()].ids.clear();
+			_queries[q.id()].dropped.clear();
+			_queries[q.id()].removed.clear();
+			_queries[q.id()].cursor = -1;
+			_freeQueries.push(q.id());
+		}
+
 		static Entity createEntity() {
 			if (_ids.size() > 0)
 				return Entity{_ids.pop()};
 			_masks.push({0});
-			return Entity{++_nextId};
+			return Entity{static_cast<EntityId>(_masks.size() - 1)};
 		}
 		static void destroyEntity(Entity entity) {
+			const Mask prev = _masks[entity.id];
 			int ctz;
 			while ((ctz = _masks[entity.id].ctz()) != -1) {
 				if (_deleters[ctz])
 					_deleters[ctz](entity);
 				_masks[entity.id].clear(ctz);
 			}
+			_changes.push({entity.id, prev, _masks[entity.id]});
 			_ids.push(entity.id);
 		}
 
 		template <class T>
 		static void addComponent(Entity e, const T& val) {
+			const Mask prev = _masks[e.id];
 			_masks[e.id].set(ComponentInfo<T>::Index);
+			_changes.push({e.id, prev, _masks[e.id]});
 			StoreType<T>::Type::add(e, val);
 		}
 		template <class T>
 		static void delComponent(Entity e) {
+			const Mask prev = _masks[e.id];
 			_masks[e.id].clear(ComponentInfo<T>::Index);
+			_changes.push({e.id, prev, _masks[e.id]});
 			if constexpr (requires { StoreType<T>::Type::del(e); })
 				StoreType<T>::Type::del(e);
 		}
@@ -183,7 +303,18 @@ namespace bagel
 		static Mask mask(Entity e) {
 			return _masks[e.id];
 		}
-		static int numEntities() { return _nextId; }
+		static int numEntities() { return _masks.size(); }
+
+		static void flush() {
+			int read = _changes.size();
+			for (int q = 0; q < _queries.size(); ++q)
+				if (_queries[q].cursor >= 0 && _queries[q].cursor < read)
+					read = _queries[q].cursor;
+			_changes.dropFront(read);
+			for (int q = 0; q < _queries.size(); ++q)
+				if (_queries[q].cursor >= 0)
+					_queries[q].cursor -= read;
+		}
 
 		template <class T>
 		static int registerComponent() {
@@ -195,9 +326,26 @@ namespace bagel
 			return idx;
 		}
 	private:
-		static inline EntityId _nextId = -1;
-		static inline DynamicBag<EntityId,50> _ids;
-		static inline DynamicBag<Mask,50> _masks;
+		struct QueryData
+		{
+			Mask mask;
+			DynamicBag<EntityId,50> ids;
+			DynamicBag<EntityId,50> dropped;
+			DynamicBag<EntityId,50> removed;
+			int cursor;
+		};
+		struct Change
+		{
+			EntityId id;
+			Mask prev;
+			Mask next;
+		};
+		static inline DynamicBag<QueryData,10>	_queries;
+		static inline DynamicBag<int,10>		_freeQueries;
+		static inline DynamicBag<Change,50>		_changes;
+
+		static inline DynamicBag<EntityId,50>	_ids;
+		static inline DynamicBag<Mask,50>		_masks;
 		static inline int _compCounter = -1;
 		static inline DeleteFunc _deleters[MaxComponents];
 	};
