@@ -60,6 +60,9 @@ target_include_directories(bloons_core PUBLIC "${PROJECT_SOURCE_DIR}/src")
 # The engine is included as a system header: its warnings are not ours to fix (D04).
 target_include_directories(bloons_core SYSTEM PUBLIC "${PROJECT_SOURCE_DIR}/engine")
 target_link_libraries(bloons_core PUBLIC SDL3-static SDL3_image-static box2d::box2d)
+if(WIN32)
+    target_link_libraries(bloons_core PRIVATE psapi)
+endif()
 if(MSVC)
     target_compile_options(bloons_core PUBLIC /W4)
 else()
@@ -74,7 +77,21 @@ target_link_libraries(bloons_td PRIVATE bloons_core)
 add_custom_command(TARGET bloons_td POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
         "${PROJECT_SOURCE_DIR}/assets"
-        "$<TARGET_FILE_DIR:bloons_td>/assets")
+        "$<TARGET_FILE_DIR:bloons_td>/assets"
+        COMMAND ${CMAKE_COMMAND}
+        "-DCONFIG_SOURCE=${PROJECT_SOURCE_DIR}/config/game.cfg"
+        "-DCONFIG_DESTINATION=$<TARGET_FILE_DIR:bloons_td>/game.cfg"
+        -P "${PROJECT_SOURCE_DIR}/cmake/seed-game-config.cmake"
+        VERBATIM)
+
+# Optional replay of a full game through SDL input. Its logs are isolated from manual play.
+add_executable(performance_replay EXCLUDE_FROM_ALL tests/performance_replay.cpp)
+target_link_libraries(performance_replay PRIVATE bloons_core)
+set_target_properties(performance_replay PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/replay")
+add_custom_command(TARGET performance_replay POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+        "${PROJECT_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:performance_replay>/assets")
 
 # ---------------------------------------------------------------------------
 # Tests (off by default; enable with -DBLOONS_BUILD_TESTS=ON or the "tests" preset)

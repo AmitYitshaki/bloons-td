@@ -46,6 +46,33 @@ ctest --preset tests                       # simulation_test: rules, physics, fu
 build/tests/render_smoke <folder>          # offscreen screenshots of a scripted session
 ```
 
+## Running the game
+
+From the repository root, use the following steps for the Windows Release build in `build/clion-release/`.
+If you built with a different preset, use that build's executable and the `game.cfg` beside it.
+
+### Normal play
+
+Set `mode = normal` in `build/clion-release/game.cfg`. This is the default. Warnings and errors appear in
+the console.
+
+```powershell
+.\build\clion-release\bloons_td.exe
+```
+
+### Development mode
+
+Set `mode = development` in `build/clion-release/game.cfg`, then launch the game with the same command.
+Close the game first if it is already running, because it reads the configuration at startup.
+
+```powershell
+.\build\clion-release\bloons_td.exe
+```
+
+Development mode writes `game.log` and `performance.csv` to `build/clion-release/logs/`. Each development
+run replaces the previous files. The build seeds `game.cfg` from `config/game.cfg` and preserves your
+local settings across rebuilds.
+
 ## Controls
 - Click a tower in the shop, move over the map (green ring = valid spot), click to place.
 - Right click or Escape cancels placing.
@@ -54,6 +81,33 @@ build/tests/render_smoke <folder>          # offscreen screenshots of a scripted
 - The "?" button at the top of the panel opens the instructions (they also open when the game starts).
 - The small restart button at the top of the panel restarts at any time (it asks first during a game).
 - F1 shows the Box2D shapes over the game (path, water, forests, towers, bloons, projectiles); F1 again hides them.
+
+## Performance log
+
+The replay and render smoke test always select development mode so they can record diagnostics. An invalid
+setting produces a warning and falls back to normal mode.
+
+The CSV samples startup, round transitions, restart, quit and every 300 frames between events. It includes the renderer, process
+memory in bytes, entity counts, fixed-step counts, and CPU time in microseconds for simulation and draw
+submission. Timings cover the interval ending at each sample. Draw timing ends before `present()` and excludes
+the VSync wait. The simulation maximum is for the work in one frame, which can include multiple steps. The `round` column is the round shown in
+the HUD, so a `round_end` row shows the upcoming round. A memory value of `-1` means the platform did not
+provide that metric. Windows reports the working set, private committed memory and the process-lifetime
+peak working set. Linux reports the resident set and its peak. These columns describe process RAM. VRAM is a separate metric.
+
+### Repeatable full-game replay
+
+On Windows, run this from the repository root after configuring the Release build:
+
+```powershell
+.\tools\run_performance_replay.ps1
+```
+
+The script builds the replay target, opens the game with the normal renderer, then plays all ten rounds and
+closes the window. It submits the same purchases through the shop and renders once per four fixed simulation
+steps during each wave, with VSync disabled when available. Use `-Offscreen` to run with the software renderer
+without a window. Compare runs made with the same renderer and mode. Each run saves `performance.csv` and
+`game.log` under its own directory in `build/clion-release/replay/runs/`, alongside the build's regular game logs.
 
 ## Documents
 | Document | Contents |

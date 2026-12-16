@@ -70,7 +70,7 @@ int main(int argc, char* argv[])
     SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
 
     Game game;
-    if (!game.initialize(LOGICAL_WIDTH, LOGICAL_HEIGHT, false)) {
+    if (!game.initialize(LOGICAL_WIDTH, LOGICAL_HEIGHT, false, RunMode::Development)) {
         std::printf("FAIL: the game did not initialize\n");
         return 1;
     }

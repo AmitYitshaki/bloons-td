@@ -1,11 +1,13 @@
-// Logging macros over SDL_Log. Messages go to the console and, once Game has started, also to
-// logs/game.log next to the executable (see LogFile). Debug messages compile to nothing in
+// Logging macros over SDL_Log. Normal mode shows warnings and errors on the console.
+// Development mode also records logs next to the executable. Debug messages compile to nothing in
 // Release builds, so they cost nothing inside hot loops there; still, do not log per entity per
 // step (docs/conventions.md §7).
 #pragma once
 
 #include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_log.h>
+
+#include <optional>
 
 #define BLOONS_LOG_INFO(...) SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, __VA_ARGS__)
 #define BLOONS_LOG_ERROR(...) SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, __VA_ARGS__)
@@ -27,13 +29,19 @@ public:
     LogFile(const LogFile&) = delete;
     LogFile& operator=(const LogFile&) = delete;
 
-    // Opens `<folder>/game.log` (creating the folder) and routes SDL logging through this object.
+    // Keep application warnings and errors on the console during normal play.
+    void limitConsoleToWarnings();
+    // Opens game.log and performance.csv next to each other and routes SDL logging here.
     bool open(const char* folder);
+    bool hasPerformanceFile() const { return _performanceFile != nullptr; }
+    void writePerformanceLine(const char* line);
 
 private:
     static void writeMessage(void* userData, int category, SDL_LogPriority priority, const char* message);
 
     SDL_IOStream* _file = nullptr;
+    SDL_IOStream* _performanceFile = nullptr;
+    std::optional<SDL_LogPriority> _previousConsolePriority;
 };
 
 } // namespace bloons
