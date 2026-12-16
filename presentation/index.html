@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloons TD — ECS</title>
+<style>
+  @font-face {
+    font-family: "DejaVu Sans Bold";
+    src: url("fonts/DejaVuSans-Bold.ttf") format("truetype");
+    font-weight: 700;
+  }
+
+  :root {
+    /* Colors taken from the game's art: wood panel, parchment cards, grass, and the bloon layers. */
+    --wood-dark: #24180e;
+    --wood: #5b3a1f;
+    --wood-light: #8a5a2e;
+    --parchment: #f7eedb;
+    --parchment-deep: #eadcbc;
+    --ink: #2b1d10;
+    --ink-soft: #6b5440;
+    --grass: #5e9e2f;
+    --water: #2f9fb3;
+    --layer-red: #e53935;
+    --layer-blue: #1e88e5;
+    --layer-yellow: #fdd835;
+    --layer-black: #303030;
+    --layer-white: #f5f5f5;
+    --heading-font: "DejaVu Sans Bold", "Segoe UI", system-ui, sans-serif;
+    --body-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --code-font: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #120c07; overflow: hidden; }
+
+  /* The stage is always 1920x1080 (the game's logical resolution) and is scaled to the window. */
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: var(--body-font);
+    font-size: 34px;
+    line-height: 1.4;
+  }
+  .slide.active { display: block; }
+
+  h1, h2, h3 { font-family: var(--heading-font); font-weight: 700; margin: 0; }
+
+  /* Five dots in the bloon layer colors, used as a recurring divider. */
+  .layers { display: flex; gap: 14px; }
+  .layers i {
+    width: 26px; height: 26px; border-radius: 50%;
+    box-shadow: inset -4px -5px 0 rgba(0, 0, 0, .18);
+  }
+  .layers i:nth-child(1) { background: var(--layer-red); }
+  .layers i:nth-child(2) { background: var(--layer-blue); }
+  .layers i:nth-child(3) { background: var(--layer-yellow); }
+  .layers i:nth-child(4) { background: var(--layer-black); box-shadow: inset -4px -5px 0 rgba(0, 0, 0, .35), 0 0 0 2px rgba(255, 255, 255, .25); }
+  .layers i:nth-child(5) { background: var(--layer-white); }
+
+  /* ---------- Slide 1: title ---------- */
+  .title-slide {
+    color: var(--parchment);
+    background:
+      radial-gradient(1200px 900px at 78% 50%, #4a2f18 0%, rgba(74, 47, 24, 0) 70%),
+      var(--wood-dark);
+  }
+  .title-slide .content {
+    position: absolute;
+    left: 120px; top: 0; bottom: 0;
+    width: 740px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .title-slide .kicker {
+    font-family: var(--heading-font);
+    font-size: 28px;
+    letter-spacing: .14em;
+    color: var(--layer-yellow);
+    margin-bottom: 30px;
+  }
+  .title-slide h1 {
+    font-size: 118px;
+    line-height: 1.04;
+    letter-spacing: -.01em;
+  }
+  .title-slide h1 .accent { display: block; color: #f3b65c; }
+  .title-slide .layers { margin: 46px 0 42px; }
+  .title-slide .subtitle {
+    font-size: 36px;
+    line-height: 1.45;
+    color: #e9dcc2;
+    max-width: 700px;
+    margin: 0;
+  }
+  /* The real game, framed like the game's wooden panel. */
+  .title-slide .shot {
+    position: absolute;
+    left: 900px; top: 50%;
+    width: 920px; height: 517px;          /* 16:9 */
+    transform: translateY(-50%);
+    border: 12px solid var(--wood);
+    border-radius: 22px;
+    background: url("images/round9-crowd.jpg") center / cover no-repeat;
+    box-shadow: 0 0 0 3px var(--wood-light), 0 40px 80px rgba(0, 0, 0, .55);
+  }
+  .title-slide .caption {
+    position: absolute;
+    left: 900px; width: 920px; top: calc(50% + 258px + 26px);
+    text-align: center;
+    font-size: 24px;
+    color: #b59d7c;
+  }
+  .title-slide .authors {
+    position: absolute;
+    left: 120px; bottom: 90px;
+    font-family: var(--heading-font);
+    font-size: 36px;
+    color: var(--parchment);
+  }
+  .title-slide .authors span { color: #c9b393; font-family: var(--body-font); font-weight: 400; }
+
+  /* ---------- Deck chrome ---------- */
+  .counter {
+    position: absolute; right: 48px; bottom: 30px;
+    font: 600 24px var(--body-font);
+    color: var(--ink-soft);
+  }
+  .title-slide .counter { display: none; }
+
+  /* Speaker notes (Hebrew), hidden unless toggled with N. Never part of the slide itself. */
+  .notes { display: none; }
+  .notes-panel {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    max-height: 40vh; overflow: auto;
+    padding: 18px 28px;
+    background: rgba(18, 12, 7, .94);
+    color: #f1e6cf;
+    font: 18px/1.6 var(--body-font);
+    direction: rtl; text-align: right;
+    border-top: 3px solid var(--layer-yellow);
+    display: none;
+    z-index: 10;
+  }
+  .notes-panel.open { display: block; }
+  .notes-panel ul { margin: 0; padding-inline-start: 22px; }
+
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { overflow: visible; height: auto; background: none; }
+    .stage { position: static; transform: none !important; }
+    .slide { position: relative; display: block; page-break-after: always; break-after: page; width: 1920px; height: 1080px; }
+    .notes-panel { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+
+  <!-- 1. Title -->
+  <section class="slide title-slide" data-title="Bloons TD — ECS">
+    <div class="content">
+      <div class="kicker">ECS COURSE · ASSIGNMENT 3</div>
+      <h1>Bloons TD<span class="accent">ECS</span></h1>
+      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="subtitle">A one-level tower defense demo, built on the course’s Bagel ECS engine, Box2D and&nbsp;SDL3.</p>
+    </div>
+    <div class="shot" role="img" aria-label="The game in round 9: bloons on the path, towers on land and water, and the shop panel"></div>
+    <div class="caption">Round 9 of our game</div>
+    <div class="authors">Ido Hibner <span>&amp;</span> Amit Yitshaki</div>
+    <aside class="notes">
+      <ul>
+        <li>להציג את עצמנו ואת המשחק: Tower Defense בהשראת Bloons TD, שלב אחד מלא.</li>
+        <li>המשחק בנוי על מנוע Bagel של הקורס (הגרסה של הרצאה 8), עם Box2D לפגיעות ולשאילתות טווח, ו־SDL3 לחלון, לקלט ולציור.</li>
+        <li>הצילום ברקע הוא מסיבוב 9 של המשחק עצמו.</li>
+        <li>מעבר: "קודם נראה את חוקי המשחק בקצרה, ואז נעבור לדמו חי."</li>
+      </ul>
+    </aside>
+  </section>
+
+</main>
+<div class="notes-panel" id="notesPanel" aria-live="polite"></div>
+
+<script>
+  // Minimal deck controller: scale the 1920x1080 stage to the window, keyboard navigation,
+  // slide number in the URL hash, F = fullscreen, N = speaker notes.
+  (function () {
+    const stage = document.getElementById("stage");
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const notesPanel = document.getElementById("notesPanel");
+    let current = 0;
+
+    slides.forEach((slide, index) => {
+      const counter = document.createElement("div");
+      counter.className = "counter";
+      counter.textContent = (index + 1) + " / " + slides.length;
+      slide.appendChild(counter);
+    });
+
+    function fit() {
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+    }
+
+    function show(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      const notes = slides[current].querySelector(".notes");
+      notesPanel.innerHTML = notes ? notes.innerHTML : "";
+      document.title = slides[current].dataset.title || "Bloons TD — ECS";
+      if (location.hash !== "#" + (current + 1)) history.replaceState(null, "", "#" + (current + 1));
+    }
+
+    function fromHash() {
+      const number = parseInt(location.hash.slice(1), 10);
+      return Number.isFinite(number) ? number - 1 : 0;
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      switch (event.key) {
+        case "ArrowRight": case "ArrowDown": case "PageDown": case " ": case "Enter":
+          show(current + 1); break;
+        case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace":
+          show(current - 1); break;
+        case "Home": show(0); break;
+        case "End": show(slides.length - 1); break;
+        case "f": case "F":
+          if (document.fullscreenElement) document.exitFullscreen();
+          else document.documentElement.requestFullscreen();
+          break;
+        case "n": case "N": notesPanel.classList.toggle("open"); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+    document.addEventListener("click", (event) => {
+      if (notesPanel.contains(event.target)) return;
+      show(current + (event.clientX > window.innerWidth / 2 ? 1 : -1));
+    });
+    window.addEventListener("resize", fit);
+    window.addEventListener("hashchange", () => show(fromHash()));
+
+    fit();
+    show(fromHash());
+  })();
+</script>
+</body>
+</html>
