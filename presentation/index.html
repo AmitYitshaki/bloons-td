@@ -115,15 +115,15 @@
     <div class="recipes">
       <div class="panel recipe">
         <header><div class="bloon yellow"></div><h3>A bloon<small>just an id</small></h3></header>
-        <div class="chips"><span>Position</span><span>Sprite</span><span class="body">Body</span><span>Bloon</span><span>PathFollower</span></div>
+        <div class="chips"><span data-info="component:Position">Position</span><span data-info="component:Sprite">Sprite</span><span class="body" data-info="component:Body">Body</span><span data-info="component:Bloon">Bloon</span><span data-info="component:PathFollower">PathFollower</span></div>
       </div>
       <div class="panel recipe">
         <header><div class="monkey"></div><h3>A tower<small>just an id</small></h3></header>
-        <div class="chips"><span>Position</span><span>Sprite</span><span class="body">Body</span><span>Tower</span><span>Cooldown</span><span>Target</span></div>
+        <div class="chips"><span data-info="component:Position">Position</span><span data-info="component:Sprite">Sprite</span><span class="body" data-info="component:Body">Body</span><span data-info="component:Tower">Tower</span><span data-info="component:Cooldown">Cooldown</span><span data-info="component:Target">Target</span></div>
       </div>
       <div class="panel recipe">
         <header><div class="icon">$</div><h3>The player<small>just an id</small></h3></header>
-        <div class="chips"><span>Wallet</span><span>Lives</span><span>BuildMode</span></div>
+        <div class="chips"><span data-info="component:Wallet">Wallet</span><span data-info="component:Lives">Lives</span><span data-info="component:BuildMode">BuildMode</span></div>
       </div>
     </div>
     <div class="ecs-lines">
@@ -212,40 +212,40 @@
         <h3>Input</h3>
         <div class="when">once per frame</div>
         <div class="systems">
-          <div class="sys"><i>1</i>Input<span class="b2" style="background:#7a5c3e">SDL</span></div>
-          <div class="sys"><i>2</i>Button</div>
-          <div class="sys"><i>3</i>ShopCard</div>
-          <div class="sys"><i>4</i>Placement<span class="b2">Box2D</span></div>
-          <div class="sys"><i>5</i>RoundStart</div>
-          <div class="sys"><i>6</i>Restart</div>
+          <div class="sys" data-info="system:Input"><i>1</i>Input<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys" data-info="system:Button"><i>2</i>Button</div>
+          <div class="sys" data-info="system:ShopCard"><i>3</i>ShopCard</div>
+          <div class="sys" data-info="system:Placement"><i>4</i>Placement<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:RoundStart"><i>5</i>RoundStart</div>
+          <div class="sys" data-info="system:Restart"><i>6</i>Restart</div>
         </div>
       </div>
       <div class="panel phase sim">
         <h3>Game Step <span class="repeat">× 0–N</span></h3>
         <div class="when">Once for every 1/60 s that passed. Not while paused.</div>
         <div class="systems">
-          <div class="sys"><i>7</i>Spawn</div>
-          <div class="sys"><i>8</i>PathMovement</div>
-          <div class="sys"><i>9</i>Targeting<span class="b2">Box2D</span></div>
-          <div class="sys"><i>10</i>Attack</div>
-          <div class="sys"><i>11</i>Physics<span class="b2">Box2D</span></div>
-          <div class="sys"><i>12</i>Collision<span class="b2">Box2D</span></div>
-          <div class="sys"><i>13</i>Pop</div>
-          <div class="sys"><i>14</i>Leak</div>
-          <div class="sys"><i>15</i>Lifetime</div>
-          <div class="sys"><i>16</i>RoundEnd</div>
-          <div class="sys"><i>17</i>GameEnd</div>
-          <div class="sys"><i>18</i>Cleanup<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Spawn"><i>7</i>Spawn</div>
+          <div class="sys" data-info="system:PathMovement"><i>8</i>PathMovement</div>
+          <div class="sys" data-info="system:Targeting"><i>9</i>Targeting<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Attack"><i>10</i>Attack</div>
+          <div class="sys" data-info="system:Physics"><i>11</i>Physics<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Collision"><i>12</i>Collision<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Pop"><i>13</i>Pop</div>
+          <div class="sys" data-info="system:Leak"><i>14</i>Leak</div>
+          <div class="sys" data-info="system:Lifetime"><i>15</i>Lifetime</div>
+          <div class="sys" data-info="system:RoundEnd"><i>16</i>RoundEnd</div>
+          <div class="sys" data-info="system:GameEnd"><i>17</i>GameEnd</div>
+          <div class="sys" data-info="system:Cleanup"><i>18</i>Cleanup<span class="b2">Box2D</span></div>
         </div>
       </div>
       <div class="panel phase">
         <h3>Render</h3>
         <div class="when">once per frame, then present()</div>
         <div class="systems">
-          <div class="sys"><i>19</i>Animation</div>
-          <div class="sys"><i>20</i>Render<span class="b2" style="background:#7a5c3e">SDL</span></div>
-          <div class="sys"><i>21</i>Hud<span class="b2" style="background:#7a5c3e">SDL</span></div>
-          <div class="sys"><i>22</i>PhysicsDebug<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Animation"><i>19</i>Animation</div>
+          <div class="sys" data-info="system:Render"><i>20</i>Render<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys" data-info="system:Hud"><i>21</i>Hud<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys" data-info="system:PhysicsDebug"><i>22</i>PhysicsDebug<span class="b2">Box2D</span></div>
         </div>
       </div>
     </div>
@@ -279,7 +279,7 @@
     </div>
     <div class="pipeline">
       <div class="panel stage-card">
-        <h3>Physics</h3>
+        <h3 data-info="system:Physics">Physics</h3>
         <div class="tag-line">b2World_Step</div>
         <ul>
           <li>Box2D moves the dart.</li>
@@ -287,7 +287,7 @@
         </ul>
       </div>
       <div class="panel stage-card">
-        <h3>Collision</h3>
+        <h3 data-info="system:Collision">Collision</h3>
         <div class="tag-line">adds Popped</div>
         <ul>
           <li>Dart: tag the bloon it touched.</li>
@@ -296,7 +296,7 @@
         </ul>
       </div>
       <div class="panel stage-card">
-        <h3>Pop</h3>
+        <h3 data-info="system:Pop">Pop</h3>
         <div class="tag-line">consumes Popped</div>
         <ul>
           <li>Pays $1.</li>
@@ -305,7 +305,7 @@
         </ul>
       </div>
       <div class="panel stage-card">
-        <h3>Cleanup</h3>
+        <h3 data-info="system:Cleanup">Cleanup</h3>
         <div class="tag-line">consumes DestroyRequest</div>
         <ul>
           <li>Destroys the Box2D bodies first.</li>
@@ -619,6 +619,7 @@ _changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log 
 <button class="nav-button" id="previousSlide" type="button" aria-label="Previous slide">&#8249;</button>
 <button class="nav-button" id="nextSlide" type="button" aria-label="Next slide">&#8250;</button>
 
+<script src="info-en.js"></script>
 <script src="deck.js"></script>
 </body>
 </html>

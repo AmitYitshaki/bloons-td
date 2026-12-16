@@ -1,0 +1,38 @@
+// Short descriptions shown when a system or component is clicked in the Hebrew deck.
+// Keys match the data-info attributes in index-he.html; same content as info-en.js.
+window.DECK_INFO = {
+  "system:Input": ["InputSystem", "קוראת את אירועי SDL לתוך ישות ה־Cursor (Pointer ו־Position), בקואורדינטות הלוגיות 1920×1080. מחזירה false כשסוגרים את החלון."],
+  "system:Button": ["ButtonSystem", "הופכת לחיצות לבקשות: BuildMode, StartRoundRequest, RestartRequest. צובעת באפור כפתורים שאי אפשר להשתמש בהם, ופותחת וסוגרת את החלונות."],
+  "system:ShopCard": ["ShopCardSystem", "מציגה את הכרטיס של כפתור החנות שהעכבר מעליו, ומסתירה את השאר. כשחלון פתוח אין כרטיס."],
+  "system:Placement": ["PlacementSystem", "במצב בנייה, מגדל־רפאים הולך אחרי העכבר. Box2D בודק את המקום מול המסלול, היערות, הסלעים, המים ומגדלים אחרים. לחיצה שמאלית מציבה ומשלמת."],
+  "system:RoundStart": ["RoundStartSystem", "במצב Preparing, כשיש StartRoundRequest: הסיבוב עובר ל־Active וה־Spawner מתחיל מההתחלה."],
+  "system:Restart": ["RestartSystem", "כשיש RestartRequest: כל הישויות מקבלות DestroyRequest, ונוצר משחק חדש."],
+  "system:Spawn": ["SpawnSystem", "בזמן סיבוב פעיל, יוצרת בלונים לפי הטבלה ROUNDS, קבוצה אחרי קבוצה."],
+  "system:PathMovement": ["PathMovementSystem", "מקדמת כל בלון על המסלול לפי המהירות שלו, ומחשבת את ה־Position שלו. בסוף המסלול מוסיפה ReachedExit."],
+  "system:Targeting": ["TargetingSystem", "שואלת את Box2D אילו בלונים בטווח של המגדל, ובוחרת את זה שהתקדם הכי רחוק במסלול. כותבת Target ומסובבת את המגדל."],
+  "system:Attack": ["AttackSystem", "סופרת את ה־Cooldown לאחור. כשהמגדל מוכן והמטרה עדיין בלון, יורה לנקודה שבה הקליע יפגוש אותו (D38)."],
+  "system:Physics": ["PhysicsSystem", "מעתיקה את מיקומי הבלונים ל־Box2D, מקדמת את עולם ה־Box2D (‏1/60 שנייה, 4 תת־צעדים), ומעתיקה את מיקומי הקליעים חזרה ל־Position."],
+  "system:Collision": ["CollisionSystem", "קוראת את אירועי ה־sensor של Box2D. חץ מסמן את הבלון ב־Popped, פצצה מסמנת כל בלון ברדיוס שלה. הקליע מקבל DestroyRequest."],
+  "system:Pop": ["PopSystem", "לכל בלון עם Popped: ‏‎+$1‎, הילדים שלו לפי הטבלה LAYERS, אפקט פיצוץ, ו־DestroyRequest על ההורה."],
+  "system:Leak": ["LeakSystem", "לכל בלון עם ReachedExit: השחקן מאבד חיים לפי מחיר הבריחה של הבלון, והבלון מקבל DestroyRequest."],
+  "system:Lifetime": ["LifetimeSystem", "סופרת את ה־Lifetime לאחור. באפס הישות מקבלת DestroyRequest: אפקטים, וקליעים שהחטיאו."],
+  "system:RoundEnd": ["RoundEndSystem", "סיבוב פעיל, ה־Spawner סיים ואין בלונים: בונוס כסף, הסיבוב הבא, וחזרה ל־Preparing."],
+  "system:GameEnd": ["GameEndSystem", "אין חיים: הפסד (נבדק ראשון). סיבוב 10 הסתיים: ניצחון."],
+  "system:Cleanup": ["CleanupSystem", "מוחקת כל מה שמסומן ב־DestroyRequest: קודם הגופים ב־Box2D, אחר כך עולם ה־Box2D של שלב שנמחק, ובסוף הישויות. מסיימת ב־World::flush()‎ (D57)."],
+  "system:Animation": ["AnimationSystem", "מקדמת את הפריים בגיליון האנימציה לפי הזמן שעבר, ונעצרת בפריים האחרון."],
+  "system:Render": ["RenderSystem", "מנקה את המסך ומציירת כל Sprite גלוי, מעבר אחד לכל שכבת ציור."],
+  "system:Hud": ["HudSystem", "מציירת כסף, חיים, סיבוב X/10, מחירי החנות (באדום כשאין מספיק כסף) ואת באנר הניצחון או ההפסד."],
+  "system:PhysicsDebug": ["PhysicsDebugSystem", "F1 מדליק ומכבה אותה. מציירת את צורות ה־Box2D עם SDL, בצבע לכל קטגוריית התנגשות (D40)."],
+
+  "component:Position": ["Position · Dense", "מרכז הישות בפיקסלים לוגיים של המסך (1920×1080)."],
+  "component:Sprite": ["Sprite · Dense", "מה לצייר: פריים מתוך טקסטורה, גודל, סיבוב וצבע. הטקסטורה עצמה שייכת ל־SdlContext."],
+  "component:Body": ["Body · Dense", "מזהה הגוף של הישות ב־Box2D: קינמטי לבלון, סטטי למגדל, ו־sensor דינמי לקליע. CleanupSystem מוחקת אותו."],
+  "component:Bloon": ["Bloon · Dense", "השכבה של הבלון. המהירות, הילדים, הצבע ומחיר הבריחה נקראים מהטבלה LAYERS."],
+  "component:PathFollower": ["PathFollower · Dense", "הקטע במסלול שהבלון נמצא בו, המרחק שעבר, והמהירות שלו."],
+  "component:Tower": ["Tower · Sparse", "איזה מ־8 המגדלים זה. המחיר, הטווח, זמן הטעינה והקליע נקראים מהטבלה TOWERS."],
+  "component:Cooldown": ["Cooldown · Sparse", "הזמן עד שהמגדל יכול לירות שוב. 0 = מוכן."],
+  "component:Target": ["Target · Sparse", "הבלון שהמגדל מכוון אליו, נבחר מחדש בכל צעד. id יכול להיות ממוחזר, ולכן Attack בודקת אותו לפני ירייה."],
+  "component:Wallet": ["Wallet · Sparse", "הכסף של השחקן. נכתב רק על ידי Pop, ‏Placement ו־RoundEnd."],
+  "component:Lives": ["Lives · Sparse", "החיים שנשארו לשחקן. נכתב רק על ידי Leak."],
+  "component:BuildMode": ["BuildMode · Sparse", "האם השחקן מציב עכשיו מגדל, ואיזה."]
+};

@@ -553,3 +553,21 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
 [dir="rtl"] #previousSlide { left: auto; right: 16px; }
 [dir="rtl"] #nextSlide { right: auto; left: 16px; }
 .nowrap { white-space: nowrap; }
+
+/* ---------- Info cards (deck.js): click a system or component for a short description ---------- */
+.has-info { cursor: pointer; transition: box-shadow .12s, border-color .12s; }
+.has-info:hover, .has-info.info-open { border-color: var(--wood-light) !important; box-shadow: 0 0 0 3px rgba(138, 90, 46, .28); }
+h3.has-info { display: inline-block; border-bottom: 3px dotted var(--wood-light); }
+h3.has-info:hover, h3.has-info.info-open { box-shadow: none; color: var(--wood); }
+.info-card {
+  position: absolute; z-index: 20;
+  width: 560px; padding: 20px 26px 22px;
+  background: var(--wood-dark); color: #f1e6cf;
+  border: 3px solid #f3b65c; border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+  font: 24px/1.45 var(--body-font);
+}
+.info-card b { display: block; font: 700 25px var(--code-font); color: #f3b65c; margin-bottom: 6px; }
+.info-card p { margin: 0; }
+[dir="rtl"] .info-card b { direction: ltr; text-align: right; }
+@media print { .info-card { display: none !important; } }
