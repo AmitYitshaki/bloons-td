@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloons TD — ECS</title>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <!-- Title -->
+  <section class="slide title-slide" data-title="Bloons TD — ECS">
+    <div class="content">
+      <div class="kicker">ECS COURSE · ASSIGNMENT 3</div>
+      <h1>Bloons TD<span class="accent">ECS</span></h1>
+      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="subtitle">A one-level tower defense demo, built on the course’s Bagel ECS engine, Box2D and&nbsp;SDL3.</p>
+    </div>
+    <div class="shot" role="img" aria-label="The game in round 9: bloons on the path, towers on land and water, and the shop panel"></div>
+    <div class="caption">Round 9 of our game</div>
+    <div class="authors">Ido Hibner <span>&amp;</span> Amit Yitshaki</div>
+    <aside class="notes" data-time="כ־30 שניות">
+      <h4>מה אומרים</h4>
+      <p>שלום, אנחנו עידו ועמית. בנינו משחק <b>Tower Defense</b> בהשראת Bloons TD: שלב אחד מלא, עם עשרה סיבובים שהולכים ונהיים קשים יותר.</p>
+      <p>את המשחק בנינו על <b>Bagel</b>, מנוע ה־ECS של הקורס, בגרסה של הרצאה 8. לצידו עובדים <b>Box2D</b>, שאחראי על הפגיעות ועל השאלה אילו בלונים נמצאים בטווח, ו־<b>SDL3</b>, שאחראי על החלון, הקלט והציור. התמונה כאן היא צילום מסך אמיתי מסיבוב 9.</p>
+      <p>קודם נסביר בקצרה איך משחקים, ואז נראה את המשחק חי.</p>
+    </aside>
+  </section>
+
+  <!-- Game logic -->
+  <section class="slide content-slide" data-title="Game Logic">
+    <div class="kicker">THE RULES WE IMPLEMENTED</div>
+    <h2>Game Logic</h2>
+    <div class="logic-grid">
+      <div class="panel">
+        <h3>The player’s loop</h3>
+        <ol class="loop">
+          <li><b>Buy a tower</b>8 towers: land or water, regular or fast.</li>
+          <li><b>Place it</b>Land towers on grass, boats in a lake. Not on the path, a forest or a rock.</li>
+          <li><b>Start the round</b>Bloons enter in groups and follow the path.</li>
+          <li><b>Pop or leak</b>Popped layer: <span class="money">+$1</span>. Escaped layer: <span class="lives">−1 life</span>. Bonus when the round ends.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Bloon layers</h3>
+        <div class="chain">
+          <div class="layer"><div class="bloon white"></div><div class="name">White</div></div>
+          <div class="arrow">→<small>×4</small></div>
+          <div class="layer"><div class="bloon black"></div><div class="name">Black</div></div>
+          <div class="arrow">→<small>×4</small></div>
+          <div class="layer"><div class="bloon yellow"></div><div class="name">Yellow</div></div>
+          <div class="arrow">→<small>×2</small></div>
+          <div class="layer"><div class="bloon blue"></div><div class="name">Blue</div></div>
+          <div class="arrow">→<small>×1</small></div>
+          <div class="layer"><div class="bloon red"></div><div class="name">Red</div></div>
+        </div>
+        <div class="cost-row"><span>85</span><span>21</span><span>5</span><span>2</span><span>1</span></div>
+        <div class="cost-label">Lives lost when it escapes = every layer still inside it</div>
+        <ul class="rules">
+          <li><b>One hit removes one layer:</b> the bloon is destroyed and its children take its place on the path.</li>
+          <li><b>Inner layers are faster:</b> a red <span class="bloon mini red"></span> is three times as fast as <span class="nowrap">a white <span class="bloon mini white"></span>.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="facts">
+      <span>1 level · 10 rounds</span><span>Start: $650 · 200 lives</span><span>Lose at 0 lives</span>
+    </div>
+    <aside class="notes" data-time="כדקה וחצי">
+      <h4>מה אומרים</h4>
+      <p>המשחק עצמו פשוט. השחקן קונה מגדל בחנות, מציב אותו על המפה, ולוחץ Start. הבלונים נכנסים בקבוצות והולכים לאורך המסלול, והמגדלים יורים בהם.</p>
+      <p>יש <b>שמונה מגדלים</b>: קוף חצים ותותח ביבשה, סירה ותותח־סירה במים, ולכל אחד גרסה מהירה שיורה פי שניים. מגדלי יבשה אפשר להציב רק על דשא, וסירות רק בתוך אגם. על המסלול, ביער או על סלע אי אפשר, ואת הבדיקה הזו עושה Box2D.</p>
+      <p>הדבר המעניין הוא <b>השכבות</b>. כל פגיעה מורידה שכבה אחת: בלון לבן מתפוצץ לארבעה שחורים, שחור לארבעה צהובים, צהוב לשני כחולים, וכחול לאדום. בפועל הבלון נמחק, והילדים שלו ממשיכים מאותה נקודה במסלול. ככל שהשכבה פנימית יותר, הבלון מהיר יותר: אדום זז פי שלושה מלבן.</p>
+      <p>המספרים האדומים הם <b>כמה חיים מפסידים</b> כשבלון בורח: כל השכבות שעוד בתוכו. בלון צהוב, למשל, הוא שכבה אחת ועוד שני כחולים ששווים שתיים כל אחד, ביחד חמש. על כל שכבה שמתפוצצת מקבלים דולר, ובסוף כל סיבוב יש בונוס.</p>
+      <p>עכשיו נראה את זה חי.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>כמה בונוס מקבלים?</b><br>90 ועוד 15 כפול מספר הסיבוב שהסתיים. זו הפונקציה roundBonus ב־src/data/rounds.h.</p>
+        <p><b>איך מחושב מחיר הבריחה?</b><br>הקומפיילר מחשב אותו פעם אחת מהטבלה LAYERS, בתור constexpr. זה בשקופית הגיבוי B1.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Live demo -->
+  <section class="slide divider-slide" data-title="Live Demo">
+    <div class="kicker">NOW, THE REAL THING</div>
+    <h2>Live Demo</h2>
+    <ol class="demo-steps">
+      <li><b>Instructions</b> window and the “?” button</li>
+      <li><b>Shop card:</b> hover a tower to see what it does</li>
+      <li><b>Placement:</b> red ring on the path, green on grass, a boat in a lake</li>
+      <li><b>Start a round</b> and watch the towers aim ahead of the bloons</li>
+      <li><b>Layers:</b> a yellow <span class="bloon mini yellow"></span> splits into two blues <span class="bloon mini blue"></span><span class="bloon mini blue"></span></li>
+      <li><b>F1:</b> the Box2D shapes behind the map</li>
+      <li><b>Restart</b> dialog: the game pauses while it is open</li>
+    </ol>
+    <aside class="notes" data-time="7–10 דקות">
+      <h4>מה אומרים</h4>
+      <p><b>לפני ההצגה:</b> להריץ את build\clion-release\bloons_td.exe ולהשאיר אותו פתוח, כדי שאפשר יהיה לעבור אליו עם Alt+Tab.</p>
+      <p>כשהמשחק עולה נפתח <b>חלון ההוראות</b>. מראים את שני העמודים שלו וסוגרים עם Play. אחר כך מרחפים מעל כפתור בחנות, ו<b>הכרטיס</b> מסביר מה המגדל עושה.</p>
+      <p>קונים קוף ומזיזים אותו על המפה: מעל המסלול הטבעת אדומה, ומעל הדשא היא ירוקה. אחר כך קונים סירה ומראים שהיא מתאימה רק לאגם. זו <b>בדיקת ההצבה</b> של Box2D.</p>
+      <p>לוחצים Start, ומראים שהמגדלים <b>יורים קדימה</b>: הם מכוונים לנקודה שבה הבלון יהיה כשהקליע יגיע, ולא למקום שבו הוא נמצא עכשיו. מסיבוב 4 יש בלונים צהובים, ואפשר לראות איך צהוב <b>מתפצל</b> לשני כחולים. אם אין זמן להגיע לשם, גם בסיבוב 2 רואים כחול שהופך לאדום.</p>
+      <p>לוחצים <b>F1</b>, ומופיעות הצורות ש־Box2D באמת רואה: המסלול בסגול, המים בתכלת, היערות בכתום, המגדלים בירוק והבלונים באדום. לסיום לוחצים על <b>Restart</b>: נפתח חלון אישור, והמשחק עוצר עד שסוגרים אותו.</p>
+      <p>חוזרים למצגת עם Alt+Tab וממשיכים לשקופית 4.</p>
+    </aside>
+  </section>
+
+  <!-- ECS in our game -->
+  <section class="slide content-slide" data-title="ECS in Our Game">
+    <div class="kicker">HOW THE CODE IS ORGANIZED</div>
+    <h2>ECS in Our Game</h2>
+    <div class="recipes">
+      <div class="panel recipe">
+        <header><div class="bloon yellow"></div><h3>A bloon<small>just an id</small></h3></header>
+        <div class="chips"><span data-info="component:Position">Position</span><span data-info="component:Sprite">Sprite</span><span class="body" data-info="component:Body">Body</span><span data-info="component:Bloon">Bloon</span><span data-info="component:PathFollower">PathFollower</span></div>
+      </div>
+      <div class="panel recipe">
+        <header><div class="monkey"></div><h3>A tower<small>just an id</small></h3></header>
+        <div class="chips"><span data-info="component:Position">Position</span><span data-info="component:Sprite">Sprite</span><span class="body" data-info="component:Body">Body</span><span data-info="component:Tower">Tower</span><span data-info="component:Cooldown">Cooldown</span><span data-info="component:Target">Target</span></div>
+      </div>
+      <div class="panel recipe">
+        <header><div class="icon">$</div><h3>The player<small>just an id</small></h3></header>
+        <div class="chips"><span data-info="component:Wallet">Wallet</span><span data-info="component:Lives">Lives</span><span data-info="component:BuildMode">BuildMode</span></div>
+      </div>
+    </div>
+    <div class="ecs-lines">
+      <div><b>Entity = an id</b>No class. A bloon is whatever components carry its id.</div>
+      <div><b>Component = data</b>Plain structs with no methods. 28 types.</div>
+      <div><b>System = logic</b>22 systems with no state. Each finds its entities by their components.</div>
+    </div>
+    <div class="rules-row">
+      <div class="rule"><b>Created in factories</b><span>Only <code class="inline">src/entities/</code> creates entities.</span></div>
+      <div class="rule"><b>Destroyed by a tag</b><span>Systems add <code class="inline">DestroyRequest</code>. Only Cleanup destroys.</span></div>
+      <div class="rule"><b>Events are tags</b><span><code class="inline">Popped</code> is added by one system, consumed by another.</span></div>
+      <div class="rule"><b>No globals</b><span>Money and lives live on the Player entity.</span></div>
+    </div>
+    <aside class="notes" data-time="כדקה וחצי">
+      <h4>מה אומרים</h4>
+      <p>עכשיו נראה איך זה בנוי. אין אצלנו מחלקה של בלון. <b>בלון הוא מספר</b>, id, ומה שהופך אותו לבלון הוא הרכיבים שמחוברים אליו: מיקום, ציור, גוף ב־Box2D, השכבה שלו, וההתקדמות שלו במסלול. מגדל הוא id אחר עם רכיבים אחרים.</p>
+      <p>גם <b>השחקן הוא ישות</b>. אין לו מיקום ואין לו ציור, יש לו רק כסף, חיים ומצב בנייה. ככה הכסף והחיים לא יושבים במשתנים גלובליים, אלא ברכיבים כמו כל דבר אחר.</p>
+      <p><b>רכיב</b> אצלנו הוא struct בלי פונקציות, רק נתונים, ויש לנו 28 כאלה. <b>מערכת</b> היא פונקציה בלי מצב משלה, שמוצאת את הישויות שהיא צריכה לפי הרכיבים שיש להן. יש לנו 22 מערכות.</p>
+      <p>מעבר לזה הקפדנו על ארבעה כללים. ישויות נוצרות רק ב־<b>factories</b>. מוחקים ישות רק בעזרת התגית <b>DestroyRequest</b>, ומערכת אחת בסוף הצעד מוחקת בפועל. <b>אירועים הם תגיות</b>: מערכת אחת מוסיפה תגית כמו Popped, ומערכת אחרת מטפלת בה. נראה את זה בשקופית 7.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>למה כל הרכיבים חייבים להיות trivially copyable?</b><br>המנוע שומר אותם במערכים שגדלים עם malloc ו־realloc, אז אסור שיהיה בתוכם std::string או std::vector. יש static_assert שבודק את זה.</p>
+        <p><b>איזה עוד סוגי ישויות יש?</b><br>בשקופית הגיבוי B1 יש טבלה של כל שמונת הסוגים.</p>
+        <p><b>איך מערכת מוצאת את הישויות שלה?</b><br>לפי מסכת רכיבים, עם forEachEntity. הפירוט בשקופית הגיבוי B2.</p>
+      </div>
+    </aside>
+  </section>
+  <!-- Component storage -->
+  <section class="slide content-slide" data-title="Component Storage in Bagel">
+    <div class="kicker">ONE RULE, THREE STORES</div>
+    <h2>Component Storage in Bagel</h2>
+    <div class="stores">
+      <div class="panel store dense">
+        <h3 data-info="store:Dense">Dense</h3>
+        <p class="lead">One array, indexed directly by the entity id.</p>
+        <div class="cells"><div class="full">0</div><div class="empty">1</div><div class="full">2</div><div class="full">3</div><div class="empty">4</div><div class="full">5</div><div class="full">6</div></div>
+        <div class="cells-label">A slot for every id, used or not</div>
+        <div class="cost-line"><b>Access:</b> one index. <b>Cost:</b> a slot for every id.</div>
+        <div class="ours"><div class="ours-title">Ours: 8 components</div><div class="chips"><span data-info="component:Position">Position</span><span data-info="component:Sprite">Sprite</span><span data-info="component:Animation">Animation</span><span data-info="component:Lifetime">Lifetime</span><span data-info="component:Body">Body</span><span data-info="component:Bloon">Bloon</span><span data-info="component:PathFollower">PathFollower</span><span data-info="component:Projectile">Projectile</span></div><div class="ours-why">Many entities have them: bloons, projectiles, effects.</div></div>
+      </div>
+      <div class="panel store sparse">
+        <h3 data-info="store:Sparse">Sparse</h3>
+        <p class="lead">Packed values, plus a map from id to index.</p>
+        <div class="cells"><div class="empty">–</div><div class="full">2</div><div class="empty">–</div><div class="full">0</div><div class="empty">–</div><div class="full">1</div><div class="empty">–</div></div>
+        <div class="cells-label">id → index</div>
+        <div class="cells"><div class="full">T</div><div class="full">T</div><div class="full">T</div></div>
+        <div class="cells-label">values, no gaps</div>
+        <div class="cost-line"><b>Access:</b> two lookups. <b>Cost:</b> only real values.</div>
+        <div class="ours"><div class="ours-title">Ours: 13 components</div><div class="chips"><span data-info="component:Tower">Tower</span><span data-info="component:Cooldown">Cooldown</span><span data-info="component:Target">Target</span><span data-info="component:Wallet">Wallet</span><span data-info="component:Lives">Lives</span><span data-info="component:BuildMode">BuildMode</span><span data-info="component:Pointer">Pointer</span><span data-info="component:RoundState">RoundState</span><span data-info="component:Spawner">Spawner</span><span data-info="component:PhysicsWorld">PhysicsWorld</span><span data-info="component:Button">Button</span><span data-info="component:Preview">Preview</span><span data-info="component:ShopCard">ShopCard</span></div><div class="ours-why">Few entities have them: towers, the player, the level, the UI.</div></div>
+      </div>
+      <div class="panel store tagged">
+        <h3 data-info="store:Tagged">Tagged</h3>
+        <p class="lead">No data at all: only the bit in the entity’s mask.</p>
+        <div class="cells"><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div><div class="bit1">1</div><div class="bit0">0</div><div class="bit0">0</div></div>
+        <div class="cells-label">mask bits of one entity</div>
+        <div class="cost-line"><b>Access:</b> a mask test. <b>Cost:</b> nothing stored.</div>
+        <div class="ours"><div class="ours-title">Ours: 7 tags</div><div class="chips"><span data-info="component:DestroyRequest">DestroyRequest</span><span data-info="component:Popped">Popped</span><span data-info="component:ReachedExit">ReachedExit</span><span data-info="component:StartRoundRequest">StartRoundRequest</span><span data-info="component:RestartRequest">RestartRequest</span><span data-info="component:DialogElement">DialogElement</span><span data-info="component:PhysicsDebugView">PhysicsDebugView</span></div><div class="ours-why">Events, requests and flags.</div></div>
+      </div>
+    </div>
+    <aside class="notes" data-time="כדקה וחצי">
+      <h4>מה אומרים</h4>
+      <p>המנוע מציע <b>שלוש דרכים לשמור רכיב</b>, ואנחנו בוחרים אחת לכל רכיב. הכלל שלנו פשוט: רכיב שיש להרבה ישויות הולך ל־Dense, ורכיב שיש רק למעט ישויות הולך ל־Sparse.</p>
+      <p><b>Dense</b> הוא מערך אחד, והאינדקס בו הוא ה־id של הישות. זו הגישה הכי מהירה, אבל יש בו מקום לכל id, גם לישויות שאין להן את הרכיב. זה מתאים לרכיבים של בלונים, קליעים ואפקטים, שיש מהם מאות.</p>
+      <p><b>Sparse</b> שומר רק ערכים אמיתיים, צפופים בלי חורים, ועוד מיפוי מ־id למקום שלו. זה שני חיפושים במקום אחד, אבל לא מבזבזים מקום. זה מתאים למגדלים, לשחקן, לשלב ולממשק.</p>
+      <p><b>Tagged</b> הוא רכיב בלי שדות בכלל. הוא לא תופס זיכרון, הוא רק ביט במסכה של הישות. אלה האירועים, הבקשות והדגלים שלנו.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>מה קורה כשמוחקים רכיב Dense?</b><br>ל־DenseStore אין del. רק הביט במסכה נכבה, והבייטים נשארים עד שה־id ממוחזר. אצלנו זה זול: Position הוא 8 בייטים, ו־722 ids הם כ־6KB.</p>
+        <p><b>ומה קורה במחיקה מ־Sparse?</b><br>הערך האחרון עובר למקום שהתפנה, swap and pop. זה ה־store היחיד שהמנוע רושם לו פונקציית מחיקה.</p>
+        <p><b>מדדתם כמה כל store משפיע על הביצועים?</b><br>לא. לא מדדנו כל store לחוד ולא את זיכרון המטמון. הבחירה מבוססת על דפוס הגישה, והמדידה שלנו היא של הצעד כולו, בשקופית 8.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- One frame -->
+  <section class="slide content-slide" data-title="One Frame: Systems in Order">
+    <div class="kicker">22 SYSTEMS, ONE FIXED ORDER</div>
+    <h2>One Frame: Systems in Order</h2>
+    <div class="frame">
+      <div class="panel phase">
+        <h3>Input</h3>
+        <div class="when">once per frame</div>
+        <div class="systems">
+          <div class="sys" data-info="system:Input"><i>1</i>Input<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys" data-info="system:Button"><i>2</i>Button</div>
+          <div class="sys" data-info="system:ShopCard"><i>3</i>ShopCard</div>
+          <div class="sys" data-info="system:Placement"><i>4</i>Placement<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:RoundStart"><i>5</i>RoundStart</div>
+          <div class="sys" data-info="system:Restart"><i>6</i>Restart</div>
+        </div>
+      </div>
+      <div class="panel phase sim">
+        <h3>Game Step <span class="repeat">× 0–N</span></h3>
+        <div class="when">Once for every 1/60 s that passed. Not while paused.</div>
+        <div class="systems">
+          <div class="sys" data-info="system:Spawn"><i>7</i>Spawn</div>
+          <div class="sys" data-info="system:PathMovement"><i>8</i>PathMovement</div>
+          <div class="sys" data-info="system:Targeting"><i>9</i>Targeting<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Attack"><i>10</i>Attack</div>
+          <div class="sys" data-info="system:Physics"><i>11</i>Physics<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Collision"><i>12</i>Collision<span class="b2">Box2D</span></div>
+          <div class="sys" data-info="system:Pop"><i>13</i>Pop</div>
+          <div class="sys" data-info="system:Leak"><i>14</i>Leak</div>
+          <div class="sys" data-info="system:Lifetime"><i>15</i>Lifetime</div>
+          <div class="sys" data-info="system:RoundEnd"><i>16</i>RoundEnd</div>
+          <div class="sys" data-info="system:GameEnd"><i>17</i>GameEnd</div>
+          <div class="sys" data-info="system:Cleanup"><i>18</i>Cleanup<span class="b2">Box2D</span></div>
+        </div>
+      </div>
+      <div class="panel phase">
+        <h3>Render</h3>
+        <div class="when">once per frame, then present()</div>
+        <div class="systems">
+          <div class="sys" data-info="system:Animation"><i>19</i>Animation</div>
+          <div class="sys" data-info="system:Render"><i>20</i>Render<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys" data-info="system:Hud"><i>21</i>Hud<span class="b2" style="background:#7a5c3e">SDL</span></div>
+          <div class="sys" data-info="system:PhysicsDebug"><i>22</i>PhysicsDebug<span class="b2">Box2D</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame-notes">
+      <div class="owner"><b>Order in a frame:</b> Input, then the game step <b>0, 1 or more times</b>, then Render. At 60 FPS: one step per frame. At 144 FPS: most frames have none. At 30 FPS: two.</div>
+      <div class="owner"><b>Who moves what:</b> our rules move a bloon and Physics copies it <b>into</b> Box2D. Box2D moves a projectile and Physics copies it <b>out</b> for drawing.</div>
+    </div>
+    <aside class="notes" data-time="כדקה וחצי">
+      <h4>מה אומרים</h4>
+      <p>כאן רואים את כל 22 המערכות, לפי הסדר שבו הן רצות. כל פריים מתחיל ב<b>קלט</b>, ממשיך ב<b>צעד המשחק</b>, ונגמר ב<b>ציור</b>.</p>
+      <p>חשוב להבדיל בין שני דברים. <b>פריים</b> הוא ציור אחד של המסך, והקצב שלו הוא הקצב של המסך, כי ה־VSync דולק. <b>צעד משחק</b> תמיד מקדם את המשחק ב<b>1/60 שנייה</b> בדיוק, לא משנה מה המסך. בכל פריים בודקים כמה זמן עבר, ומריצים צעד אחד על כל 1/60 שנייה שהצטברה.</p>
+      <p>על מסך רגיל של 60Hz זה יוצא בערך צעד אחד בכל פריים. על מסך של 144Hz ברוב הפריימים לא רץ צעד בכלל. ואם המחשב נתקע לרגע, הפריים הבא מריץ כמה צעדים כדי להשלים. בזכות ההפרדה הזו <b>הבלונים זזים באותה מהירות על כל מחשב</b>.</p>
+      <p>גם הסדר בתוך הצעד חשוב. <b>Collision רצה מיד אחרי Physics</b>, כי Box2D מדווח על פגיעות רק עד הצעד הבא. <b>Pop רצה לפני Leak</b>, אז בלון שהתפוצץ בדיוק ביציאה נחשב כמפוצץ ולא כבורח.</p>
+      <p>ועוד דבר אחד: מי מזיז מה. את <b>הבלון</b> מזיזים חוקי המשחק שלנו, ו־Physics מעתיקה את המיקום שלו לתוך Box2D. את <b>הקליע</b> מזיז Box2D, ו־Physics מעתיקה את המיקום שלו החוצה, בשביל הציור.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>מה קורה אם פריים לוקח הרבה זמן, למשל בעצירה ב־debugger?</b><br>יש תקרה של רבע שנייה לזמן שנצבר, כדי שהמשחק לא ינסה להשלים מאות צעדים בבת אחת (D19).</p>
+        <p><b>מתי צעד המשחק לא רץ?</b><br>כשהמשחק נגמר בניצחון או בהפסד, וכשחלון דיאלוג פתוח. בין סיבובים הוא ממשיך לרוץ, כדי שקליעים ואפקטים יסיימו (D28).</p>
+        <p><b>Cleanup רצה רק בצעד המשחק?</b><br>היא רצה גם אחרי הקלט, כי Restart מסמן את כל המשחק הישן למחיקה.</p>
+        <p><b>Targeting רצה לפני Physics, אז היא רואה מיקומים ישנים?</b><br>כן, ובכוונה: יש נקודת סנכרון אחת בכל צעד. בדיקת הטווח רואה את הבלון באיחור של צעד, עד 4 פיקסלים. זה בשקופית הגיבוי B3.</p>
+        <p><b>בקוד זה נקרא simulation step?</b><br>כן, הפונקציה היא runSimulationStep. צעד משחק במצגת הוא אותו דבר.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- One hit -->
+  <section class="slide content-slide" data-title="One Hit, from Collision to Cleanup">
+    <div class="kicker">INSIDE ONE GAME STEP</div>
+    <h2>One Hit, from Collision to Cleanup</h2>
+    <div class="hit-visual">
+      <div class="dart" aria-hidden="true"></div>
+      <div class="bloon yellow"></div>
+      <span>→</span>
+      <div class="pair small"><div class="bloon blue"></div><div class="bloon blue"></div></div>
+      <span class="caption">A dart hits a yellow bloon: +$1, and two blue bloons continue on the path.</span>
+    </div>
+    <div class="pipeline">
+      <div class="panel stage-card">
+        <h3 data-info="system:Physics">Physics</h3>
+        <div class="tag-line">b2World_Step</div>
+        <ul>
+          <li>Box2D moves the dart.</li>
+          <li>The dart touches the bloon. Box2D reports it.</li>
+        </ul>
+      </div>
+      <div class="panel stage-card">
+        <h3 data-info="system:Collision">Collision</h3>
+        <div class="tag-line">adds Popped</div>
+        <ul>
+          <li>Dart: tag the bloon it touched.</li>
+          <li>Bomb: tag every bloon in its radius.</li>
+          <li>The projectile gets DestroyRequest.</li>
+        </ul>
+      </div>
+      <div class="panel stage-card">
+        <h3 data-info="system:Pop">Pop</h3>
+        <div class="tag-line">consumes Popped</div>
+        <ul>
+          <li>Pays $1.</li>
+          <li>Creates the children <span class="bloon mini blue"></span><span class="bloon mini blue"></span> on the path.</li>
+          <li>Marks the parent for removal.</li>
+        </ul>
+      </div>
+      <div class="panel stage-card">
+        <h3 data-info="system:Cleanup">Cleanup</h3>
+        <div class="tag-line">consumes DestroyRequest</div>
+        <ul>
+          <li>Runs <b>last in every game step</b>, 60 times a second.</li>
+          <li>Destroys the Box2D bodies, then the entities. Their ids are reused.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="why-row">
+      <div><b>Why a tag, not a call:</b> Collision does not need to know about money or children. Pop runs before Leak, so a bloon popped at the exit counts as popped.</div>
+      <div><b>Why destroy at the end of the step:</b> no system loses an entity that another system of the same step still reads. By the next step, the hit bloon is gone.</div>
+    </div>
+    <aside class="notes" data-time="כדקה וחצי">
+      <h4>מה אומרים</h4>
+      <p>בואו נעקוב אחרי פגיעה אחת: חץ פוגע בבלון צהוב. כל מה שרואים כאן קורה <b>בתוך צעד משחק אחד</b>.</p>
+      <p>קודם <b>Physics</b>: ‏Box2D מזיז את החץ. החץ הוא <b>sensor</b>, כלומר הוא לא מתנגש פיזית אלא רק מדווח, וכשהוא נוגע בבלון Box2D רושם אירוע.</p>
+      <p>אחר כך <b>Collision</b> קוראת את האירועים האלה. היא לא מטפלת בכסף ולא בילדים. היא רק מסמנת את הבלון בתגית <b>Popped</b>, ומסמנת את החץ למחיקה. אם זו פצצה, היא מסמנת כל בלון ברדיוס הפיצוץ.</p>
+      <p>אז <b>Pop</b> מוצאת את כל הבלונים עם Popped. היא נותנת דולר, יוצרת את הילדים, במקרה שלנו שני כחולים על המסלול, ומסמנת את הבלון הצהוב למחיקה.</p>
+      <p>ובסוף <b>Cleanup</b> מוחקת את כל מה שסומן: קודם את הגופים ב־Box2D, ואחר כך את הישויות עצמן. ה־ids שלהן חוזרים למנוע לשימוש חוזר.</p>
+      <p>חשוב להגיד מתי זה קורה: Cleanup היא <b>המערכת האחרונה בכל צעד משחק</b>, כלומר היא רצה 60 פעמים בשנייה, ולא רק בסוף סיבוב או בסוף המשחק. היא רצה גם פעם אחת בכל פריים אחרי הקלט, בשביל Restart. אז בלון שנפגע בצעד הזה כבר לא קיים בצעד הבא.</p>
+      <p>למה ככה? כי <b>כל מערכת עושה דבר אחד</b>, והתגית היא הדרך שלהן לדבר. ולמה מוחקים רק בסוף? כדי שאף מערכת לא תאבד ישות שמערכת אחרת באותו צעד עוד עובדת עליה.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>מה קורה אם קליע נוגע בשני בלונים באותו צעד?</b><br>הקליע נעלם בפגיעה הראשונה (D14), ולכן שאר האירועים שלו באותו צעד מדולגים.</p>
+        <p><b>איך עוברים מ־shape של Box2D לישות?</b><br>b2Shape_GetBody, ואז b2Body_GetUserData, שבו שמרנו את ה־id של הישות.</p>
+        <p><b>זה לא כמו garbage collector?</b><br>יש דמיון: גם כאן המחיקה נדחית לנקודה אחת. אבל ההבדל הוא שאצלנו המחיקה מפורשת: מערכת מחליטה למחוק ומוסיפה DestroyRequest, ו־Cleanup מוחקת בדיוק את מה שסומן, בסוף כל צעד, בזמן ידוע מראש. אין שום חיפוש של "מה כבר לא בשימוש", ואין עצירה בזמן לא צפוי.</p>
+        <p><b>ומה World::flush עושה בסוף Cleanup?</b><br>הוא לא משחרר ישויות או רכיבים. במנוע של הרצאה 8, כל הוספה או הסרה של רכיב נרשמת ברשימת שינויים, בשביל Query. אנחנו לא משתמשים ב־Query, אז אף אחד לא קורא את הרשימה, ו־flush פשוט מרוקן אותה בכל צעד, כדי שהיא לא תגדל לאורך כל המשחק (D57).</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Evaluation -->
+  <section class="slide content-slide" data-title="Evaluation">
+    <div class="kicker">MEASURED, NOT ESTIMATED</div>
+    <h2>Evaluation</h2>
+    <div class="eval-grid">
+      <div class="panel setup">
+        <h3>A repeatable replay</h3>
+        <ul>
+          <li><b>Release build</b>, normal window, Direct3D 11.</li>
+          <li>A script plays <b>all 10 rounds</b> through the real shop and SDL clicks: 18 towers, won with 189 lives.</li>
+          <li><b>4 fixed steps per drawn frame</b>, so the frame rate cannot change the simulation.</li>
+          <li><b>Same game every run:</b> same steps, same entity counts. Only the timing varies.</li>
+          <li>The CSV records simulation time, draw time, process memory and entity counts.</li>
+        </ul>
+      </div>
+      <div class="results">
+        <div class="panel chart-panel">
+          <h3>Time per game step</h3>
+          <div class="sub">Bar: median of 5 runs. Line: fastest to slowest run.</div>
+          <svg width="940" height="316" viewBox="0 0 940 316" role="img" aria-label="Median simulation time per step: round 1, 7.4 microseconds; round 9, 47.3; round 10, 52.1">
+            <g stroke="#e4d4b1" stroke-width="1.5">
+              <line x1="70" y1="250" x2="920" y2="250" stroke="#b59d7c" stroke-width="2"/>
+              <line x1="70" y1="184.3" x2="920" y2="184.3"/>
+              <line x1="70" y1="118.6" x2="920" y2="118.6"/>
+              <line x1="70" y1="52.9" x2="920" y2="52.9"/>
+            </g>
+            <g font-size="20" fill="#6b5440" text-anchor="end">
+              <text x="58" y="257">0</text><text x="58" y="191">20</text><text x="58" y="126">40</text><text x="58" y="60">60 µs</text>
+            </g>
+            <g fill="#b9773a">
+              <path d="M175 250 V229.7 Q175 225.7 179 225.7 H281 Q285 225.7 285 229.7 V250Z"><title>Round 1: median 7.4 µs per step (runs 6.6–8.5)</title></path>
+              <path d="M440 250 V98.6 Q440 94.6 444 94.6 H546 Q550 94.6 550 98.6 V250Z"><title>Round 9: median 47.3 µs per step (runs 46.1–52.4)</title></path>
+              <path d="M705 250 V82.8 Q705 78.8 709 78.8 H811 Q815 78.8 815 82.8 V250Z"><title>Round 10: median 52.1 µs per step (runs 48.1–54.0)</title></path>
+            </g>
+            <g stroke="#2b1d10" stroke-width="2.5" stroke-linecap="round">
+              <line x1="230" y1="222.1" x2="230" y2="228.3"/><line x1="220" y1="222.1" x2="240" y2="222.1"/><line x1="220" y1="228.3" x2="240" y2="228.3"/>
+              <line x1="495" y1="77.8" x2="495" y2="98.5"/><line x1="485" y1="77.8" x2="505" y2="77.8"/><line x1="485" y1="98.5" x2="505" y2="98.5"/>
+              <line x1="760" y1="72.6" x2="760" y2="92.0"/><line x1="750" y1="72.6" x2="770" y2="72.6"/><line x1="750" y1="92.0" x2="770" y2="92.0"/>
+            </g>
+            <g font-size="24" font-weight="700" fill="#2b1d10" text-anchor="middle">
+              <text x="230" y="208">7.4 µs</text>
+              <text x="495" y="66">47.3 µs</text>
+              <text x="760" y="61">52.1 µs</text>
+            </g>
+            <g text-anchor="middle">
+              <text x="230" y="282" font-size="23" font-weight="700" fill="#2b1d10">Round 1</text>
+              <text x="495" y="282" font-size="23" font-weight="700" fill="#2b1d10">Round 9</text>
+              <text x="760" y="282" font-size="23" font-weight="700" fill="#2b1d10">Round 10</text>
+              <text x="230" y="308" font-size="19" fill="#6b5440">up to 40 entities</text>
+              <text x="495" y="308" font-size="19" fill="#6b5440">up to 198 entities</text>
+              <text x="760" y="308" font-size="19" fill="#6b5440">up to 207 entities</text>
+            </g>
+          </svg>
+        </div>
+        <div class="tiles">
+          <div class="panel tile" data-info="eval:frame"><div class="value">0.3%</div><div class="label">of a 60 Hz frame (16.7 ms) for one step in round 10</div></div>
+          <div class="panel tile" data-info="eval:entities"><div class="value">207</div><div class="label">live entities at the busiest sample (round 10)</div></div>
+          <div class="panel tile" data-info="eval:memory"><div class="value">120 <small>MiB</small></div><div class="label">peak process RAM, already in round 1: renderer and textures</div></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes" data-time="כשתי דקות">
+      <h4>מה אומרים</h4>
+      <p>רצינו למדוד ביצועים בצורה הוגנת, וזה אומר ש<b>אותו משחק בדיוק</b> צריך לרוץ בכל פעם. אז כתבנו תסריט שמשחק את כל עשרת הסיבובים לבד: הוא קונה דרך החנות האמיתית ולוחץ דרך SDL, בלי לעקוף אף מערכת. בכל הרצה התוצאה זהה, 18 מגדלים וניצחון עם 189 חיים. רק הזמנים משתנים.</p>
+      <p>התסריט מריץ <b>ארבעה צעדים קבועים לכל פריים</b>, כדי שקצב המסך לא ישנה את מספר הצעדים.</p>
+      <p>בגרף רואים את <b>החציון של חמש הרצות</b>. בסיבוב הראשון צעד לוקח בערך 7 מיקרו־שניות, ובסיבוב העשירי בערך 52. הקו השחור מראה את הטווח בין ההרצה המהירה לאיטית. רואים שהזמן <b>עולה עם מספר הישויות</b>: עד 40 בסיבוב הראשון, וכמאתיים בסוף.</p>
+      <p>וזה עדיין זול מאוד: 52 מיקרו־שניות הן בערך <b>0.3% מפריים</b> של 60Hz. הזיכרון, 120 מגה, הוא של כל התהליך, וכבר מהסיבוב הראשון. רובו גרפיקה, לא מצב המשחק.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>למה חמש הרצות ולא אחת?</b><br>הזמנים משתנים בין הרצות ב־20 עד 40 אחוז לפי מצב המחשב, אז מציגים חציון וטווח. הרצה שישית נעצרה באמצע סיבוב 6, כנראה כי העכבר זז מעל החלון, ולא נכללה.</p>
+        <p><b>207 זה השיא?</b><br>זה השיא מבין הדגימות, שנלקחו כל 300 פריימים, אז השיא האמיתי יכול להיות מעט גבוה יותר. בבדיקת עומס נפרדת הגענו ל־671 ישויות חיות.</p>
+        <p><b>כמה זיכרון בלי גרפיקה?</b><br>בהרצה נפרדת בלי renderer, עם 638 ישויות חיות, התהליך השתמש בכ־9.3 מגה. לא מדדנו VRAM ולא פילוח של הקצאות.</p>
+        <p><b>מדדתם את זיכרון המטמון?</b><br>ניסינו, ו־Windows חסם את המדידה בהרשאות שלנו. לכן אנחנו לא טוענים עליו שום דבר.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Summary -->
+  <section class="slide content-slide" data-title="Summary">
+    <div class="kicker">WHAT WE TAKE AWAY</div>
+    <h2>Summary</h2>
+    <div class="summary">
+      <div class="panel">
+        <h3>What we built</h3>
+        <ul>
+          <li>A full level: <b>10 rounds, 8 towers, 5 bloon layers</b>.</li>
+          <li>Shop, placement on land and water, round bonus, win and loss.</li>
+          <li>Restart, instructions and an F1 Box2D debug view.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>ECS choices</h3>
+        <ul>
+          <li><b>Data-only components</b>, each with a chosen store.</li>
+          <li><b>22 stateless systems</b> in one fixed order.</li>
+          <li>Events and requests as <b>tags</b>. Deferred destruction. No globals.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>What the load test shows</h3>
+        <ul>
+          <li>A step costs <b>about 50 µs</b> in round 10: <b>0.3%</b> of a 60 Hz frame.</li>
+          <li>Step time follows the <b>number of live entities</b>.</li>
+          <li>Process memory is set by the <b>renderer and textures</b>, not by the game state.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="next">
+      <div class="next-title">What we would measure next</div>
+      <div class="next-items">
+        <div class="next-item" data-info="next:stores"><b>All Sparse, all Dense</b>Same replay, one store for every component, against our mix.</div>
+        <div class="next-item" data-info="next:query"><b>Query instead of a scan</b>The lecture 8 Query against our id scan, step for step.</div>
+        <div class="next-item" data-info="next:cache"><b>Cache misses per store</b>With a profiler that has the rights Windows refused us.</div>
+        <div class="next-item" data-info="next:scale"><b>Thousands of bloons</b>Where step time stops growing in a straight line, and why.</div>
+      </div>
+    </div>
+    <div class="thanks">
+      <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h3>Thank you. Questions?</h3>
+    </div>
+    <aside class="notes" data-time="כדקה">
+      <h4>מה אומרים</h4>
+      <p>לסיכום. בנינו <b>שלב מלא</b>: עשרה סיבובים, שמונה מגדלים וחמש שכבות בלונים, עם חנות, הצבה ביבשה ובמים, ניצחון והפסד.</p>
+      <p>מבחינת ECS, הרכיבים שלנו הם <b>נתונים בלבד</b>, ולכל אחד בחרנו את האחסון שמתאים לו. יש 22 מערכות בלי מצב, שרצות <b>בסדר קבוע</b>. אירועים הם תגיות, מחיקה קורית רק בסוף הצעד, ואין משתנים גלובליים.</p>
+      <p>ומבדיקת העומס ראינו שצעד משחק <b>זול מאוד</b> ביחס לפריים, שהזמן שלו עולה עם מספר הישויות, ושהזיכרון של התהליך נקבע בעיקר על ידי הגרפיקה.</p>
+      <p>ויש כמה דברים שהיינו רוצים <b>למדוד בהמשך</b>. הראשון: להריץ את אותו תסריט כשכל הרכיבים Sparse, ואחר כך כשכולם Dense, ולראות כמה הבחירה המעורבת שלנו באמת משנה. השני: להחליף את הסריקה של כל ה־ids ב־<b>Query</b> של הרצאה 8 ולהשוות. השלישי: למדוד <b>cache misses</b> לכל סוג אחסון, עם כלי שיש לו את ההרשאות ש־Windows לא נתן לנו. והרביעי: לדחוף את המשחק ל<b>אלפי בלונים</b> ולראות איפה זמן הצעד מפסיק לגדול בקו ישר, והאם הצוואר הוא ה־ECS או Box2D.</p>
+      <p>תודה רבה, נשמח לשאלות.</p>
+    </aside>
+  </section>
+
+
+  <!-- Backup divider -->
+  <section class="slide divider-slide" data-uncounted data-title="Backup Slides">
+    <div class="kicker">ONLY IF ASKED</div>
+    <h2>Backup Slides</h2>
+    <ol class="backup-list">
+      <li><a href="#11"><b>B1</b>Entities and Components</a></li>
+      <li><a href="#12"><b>B2</b>How We Use Bagel</a></li>
+      <li><a href="#13"><b>B3</b>Trade-offs We Chose</a></li>
+    </ol>
+    <aside class="notes" data-time="רק אם ישאלו">
+      <h4>מה אומרים</h4>
+      <p>המצגת נגמרת בשקופית הסיכום. השקופיות מכאן והלאה הן <b>גיבוי לשאלות</b>, ואפשר לקפוץ אליהן בלחיצה על השם ברשימה.</p>
+      <p>B1 מראה אילו רכיבים יש לכל סוג ישות. B2 מראה מה קורה בתוך Bagel כשמוסיפים רכיב. B3 מסביר ארבע החלטות מימוש שעשינו בכוונה.</p>
+    </aside>
+  </section>
+  <!-- Backup 1: entities and components -->
+  <section class="slide content-slide" data-backup data-title="Entities and Components">
+    <div class="kicker">WHAT EACH ENTITY IS MADE OF</div>
+    <h2>Entities and Components</h2>
+    <div class="ec-grid">
+      <div class="panel" style="padding: 22px 30px 18px;">
+        <table class="matrix">
+          <thead>
+            <tr><th style="text-align:left">Entity</th><th>Position</th><th>Sprite</th><th>Body</th><th style="text-align:left">Its own components</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Bloon</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">kinematic</td><td class="own">Bloon, PathFollower</td></tr>
+            <tr><th>Tower</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">static</td><td class="own">Tower, Cooldown, Target</td></tr>
+            <tr><th>Projectile</th><td class="yes">✓</td><td class="yes">✓</td><td class="body-type">dynamic sensor</td><td class="own">Projectile, Lifetime</td></tr>
+            <tr><th>Effect</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Animation, Lifetime</td></tr>
+            <tr><th>Level</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">RoundState, Spawner, PhysicsWorld</td></tr>
+            <tr><th>Player</th><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="own">Wallet, Lives, BuildMode</td></tr>
+            <tr><th>Cursor</th><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="own">Pointer</td></tr>
+            <tr class="shared-row"><th>Button</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="own">Button</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ec-side">
+        <div>
+          <h3>State on the entity, rules in a table</h3>
+<pre class="code"><span class="cm">// per tower: only what can differ</span>
+<span class="kw">struct</span> <span class="ty">Tower</span>    { <span class="ty">TowerKind</span> kind; };
+<span class="kw">struct</span> <span class="ty">Cooldown</span> { <span class="kw">float</span> remainingSeconds; };
+<span class="kw">struct</span> <span class="ty">Target</span>   { <span class="ty">EntityId</span> bloon; };
+
+<span class="cm">// per kind: price, range, cooldown, ...</span>
+<span class="kw">constexpr</span> <span class="ty">TowerDefinition</span> TOWERS[] = {
+  {Land, <span class="nu">200</span>, <span class="nu">255.0f</span>, <span class="nu">0.80f</span>, Dart, ...},
+  ...
+};</pre>
+        </div>
+        <div>
+          <h3>Derived values: computed by the compiler</h3>
+<pre class="code"><span class="kw">constexpr</span> <span class="kw">auto</span> LEAK_COSTS = <span class="fn">computeLeakCosts</span>();
+<span class="kw">static_assert</span>(<span class="fn">leakCost</span>(White) == <span class="nu">85</span>);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes" data-time="לפי הצורך">
+      <h4>מה אומרים</h4>
+      <p>בטבלה כל שורה היא סוג ישות וכל עמודה היא רכיב. Position ו־Sprite יש כמעט לכולם, ולכן <b>מערכת ציור אחת</b> מציירת את כל המשחק באותה לולאה.</p>
+      <p>לגוף ב־Box2D יש שלושה סוגים: לבלון גוף <b>קינמטי</b>, כי אנחנו מזיזים אותו, למגדל גוף <b>סטטי</b>, ולקליע גוף <b>דינמי</b> עם sensor, ש־Box2D מזיז ומדווח עליו.</p>
+      <p>מימין רואים את ההפרדה בין <b>מצב לכללים</b>. על המגדל שמור רק מה ששונה בין שני מגדלים מאותו סוג: הסוג, הזמן עד הירייה הבאה, והמטרה. המחיר, הטווח וזמן הטעינה נקראים מהטבלה TOWERS.</p>
+      <p>ומחיר הבריחה של כל שכבה <b>מחושב בזמן קומפילציה</b>. רק משתנה constexpr מחייב את הקומפיילר לחשב אותו, ו־static_assert מוודא את התוצאה.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>אלה כל סוגי הישויות?</b><br>לא. Decoration היא Button בלי רכיב Button, ויש גם תצוגה מקדימה של מגדל, כרטיסי חנות וחלונות.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Backup 2: how we use Bagel -->
+  <section class="slide content-slide" data-backup data-title="How We Use Bagel">
+    <div class="kicker">FOLLOWING ONE BLOON THROUGH THE ENGINE</div>
+    <h2>How We Use Bagel</h2>
+    <div class="flow">
+      <div class="panel flow-step">
+        <h3><span class="num">1</span>A factory builds the bloon<span class="where">entities/bloon.cpp</span></h3>
+        <p>Only factories create entities. They read the layer’s row and add components.</p>
+<pre class="code"><span class="ty">Entity</span> bloon = <span class="fn">createEntityChecked</span>();
+<span class="fn">addComponent</span>(bloon, <span class="ty">Position</span>{x, y});
+<span class="fn">addComponent</span>(bloon, <span class="ty">Bloon</span>{layer});
+<span class="fn">addComponent</span>(bloon, follower);  <span class="cm">// PathFollower</span></pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">2</span>The engine sets a mask bit<span class="where">engine/bagel.h</span></h3>
+        <p>One bit per component type, then the value goes to that type’s store.</p>
+<pre class="code">_masks[e.id].<span class="fn">set</span>(<span class="ty">ComponentInfo</span>&lt;T&gt;::Index);
+_changes.<span class="fn">push</span>(...);  <span class="cm">// lecture 8: log for queries</span>
+<span class="ty">StoreType</span>&lt;T&gt;::<span class="ty">Type</span>::<span class="fn">add</span>(e, val);</pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">3</span>We choose the store<span class="where">components/components.h</span></h3>
+        <p>One specialization per component, all in one header, so every file agrees.</p>
+<pre class="code"><span class="kw">template</span> &lt;&gt; <span class="kw">struct</span> <span class="ty">StoreType</span>&lt;<span class="ty">PathFollower</span>&gt; {
+    <span class="kw">using</span> <span class="ty">Type</span> = <span class="ty">DenseStore</span>&lt;<span class="ty">PathFollower</span>&gt;;
+};</pre>
+      </div>
+      <div class="panel flow-step">
+        <h3><span class="num">4</span>A system finds it<span class="where">path_movement_system.cpp</span></h3>
+        <p>By mask: built once, then every step it visits the matching entities.</p>
+<pre class="code"><span class="kw">static const</span> <span class="ty">Mask</span> mask = <span class="fn">maskOf</span>&lt;<span class="ty">Position</span>, <span class="ty">PathFollower</span>&gt;();
+<span class="fn">forEachEntity</span>(mask, [&amp;](<span class="ty">Entity</span> bloon) {
+    <span class="ty">PathFollower</span>&amp; f = <span class="fn">component</span>&lt;<span class="ty">PathFollower</span>&gt;(bloon);
+    f.distance += f.speedPixelsPerSecond * step; ...</pre>
+      </div>
+    </div>
+    <div class="footnote"><b>Iteration:</b> we run on the lecture 8 engine but kept our <code class="inline">forEachEntity</code>: it tests the mask of every issued id. Ids are recycled, so the scan stays short: <b>722 ids</b> at a peak of <b>671 live entities</b> in our load test.</div>
+    <aside class="notes" data-time="לפי הצורך">
+      <h4>מה אומרים</h4>
+      <p>נעקוב אחרי בלון אחד מהרגע שהוא נוצר ועד שמערכת מוצאת אותו.</p>
+      <p>ה־<b>factory</b> מבקשת id מהמנוע ומוסיפה רכיבים. בכל הוספה המנוע <b>מדליק ביט</b> במסכה של הישות ושומר את הערך ב־store שבחרנו לאותו רכיב. במנוע של הרצאה 8 הוא גם רושם את השינוי ביומן בשביל Query.</p>
+      <p>את כל בחירות ה־store שמנו <b>בקובץ אחד</b>, components.h, כדי ששני קבצים לא יוכלו לראות אחסון שונה לאותו רכיב.</p>
+      <p>ומערכת מוצאת את הבלון לפי <b>מסכה</b>. המסכה נבנית בפעם הראשונה שמשתמשים בה ולא באתחול סטטי, כי האינדקס של כל רכיב נקבע בזמן ריצה, ואין סדר מובטח בין שני האתחולים.</p>
+      <h4>אם ישאלו</h4>
+      <div class="qa">
+        <p><b>למה לא Query?</b><br>עדכנו למנוע של הרצאה 8 בשינוי מינימלי, בלי לשנות את הלולאה של כל המערכות. בגלל מחזור ה־ids הסריקה קצרה: 722 ids בשיא של 671 ישויות חיות. את יומן השינויים CleanupSystem מרוקנת עם World::flush (D57).</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Backup 3: trade-offs -->
+  <section class="slide content-slide" data-backup data-title="Trade-offs We Chose">
+    <div class="kicker">DELIBERATE, AND DOCUMENTED IN docs/decisions.md</div>
+    <h2>Trade-offs We Chose</h2>
+    <div class="tradeoffs">
+      <div class="panel tradeoff">
+        <h3>Scan every id, not a Query</h3>
+        <dl>
+          <dt>Why</dt><dd>We moved to the lecture 8 engine with the smallest change (D57).</dd>
+          <dt>Cost</dt><dd>Each system tests every issued id. Id reuse keeps that close to the live count.</dd>
+        </dl>
+      </div>
+      <div class="panel tradeoff">
+        <h3>Targets are plain ids, checked again</h3>
+        <dl>
+          <dt>Why</dt><dd>The engine reuses ids and has no generation counter.</dd>
+          <dt>Cost</dt><dd>Attack re-tests the target’s mask before firing. Targets are recomputed every step.</dd>
+        </dl>
+      </div>
+      <div class="panel tradeoff">
+        <h3>Targeting reads Box2D before the sync</h3>
+        <dl>
+          <dt>Why</dt><dd>One place copies bloons into Box2D: Physics, once per step.</dd>
+          <dt>Cost</dt><dd>Range checks see bloons one step late: at most 4 px.</dd>
+        </dl>
+      </div>
+      <div class="panel tradeoff">
+        <h3>No component reference across a create</h3>
+        <dl>
+          <dt>Why</dt><dd>Engine arrays grow with <code class="inline">realloc</code> and may move (D36).</dd>
+          <dt>Cost</dt><dd>Copy the value before creating an entity. Checked with AddressSanitizer.</dd>
+        </dl>
+      </div>
+    </div>
+    <aside class="notes" data-time="לפי הצורך">
+      <h4>מה אומרים</h4>
+      <p>אלה ארבע החלטות שעשינו <b>בכוונה</b>, וכולן מתועדות ב־docs/decisions.md.</p>
+      <p>הראשונה: אנחנו <b>סורקים את כל ה־ids</b> ובודקים מסכה, במקום להשתמש ב־Query. Query היה משנה את הלולאה בכל מערכת, ובגלל מחזור ה־ids הסריקה ממילא קצרה.</p>
+      <p>השנייה: <b>מטרה של מגדל היא id פשוט</b>. למנוע אין generation counter, אז id של בלון שנמחק יכול לעבור לישות חדשה. לכן Attack בודקת שוב שזה עדיין בלון, והמטרה מחושבת מחדש בכל צעד.</p>
+      <p>השלישית: <b>Targeting קוראת את Box2D לפני הסנכרון</b>, כי יש נקודת סנכרון אחת בצעד. המחיר הוא שבדיקת הטווח רואה את הבלון באיחור של צעד, לכל היותר 4 פיקסלים.</p>
+      <p>והרביעית: <b>לא מחזיקים reference לרכיב</b> כשיוצרים ישות. המערכים של המנוע גדלים עם realloc ועלולים לזוז, אז מעתיקים את הערך לפני היצירה. בדקנו את זה עם AddressSanitizer.</p>
+    </aside>
+  </section>
+
+
+</main>
+<div class="notes-panel" id="notesPanel" aria-live="polite"></div>
+<button class="nav-button" id="previousSlide" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="nav-button" id="nextSlide" type="button" aria-label="Next slide">&#8250;</button>
+
+<script src="info-en.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
