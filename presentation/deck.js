@@ -1,6 +1,6 @@
 // Minimal deck controller: scale the 1920x1080 stage to the window, keyboard navigation,
 // on-screen previous / next buttons, slide number in the URL hash, F = fullscreen, N = speaker notes,
-// and a small info card for any element with data-info (texts in info-en.js / info-he.js).
+// and a small info card for any element with data-info (texts in info-en.js).
 (function () {
   const stage = document.getElementById("stage");
   const slides = Array.from(document.querySelectorAll(".slide"));
@@ -100,13 +100,10 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    // In a right-to-left deck the left arrow moves forward, like the on-screen buttons.
-    const forwardArrow = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
-    const backArrow = forwardArrow === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
     switch (event.key) {
-      case forwardArrow: case "ArrowDown": case "PageDown": case " ": case "Enter":
+      case "ArrowRight": case "ArrowDown": case "PageDown": case " ": case "Enter":
         show(current + 1); break;
-      case backArrow: case "ArrowUp": case "PageUp": case "Backspace":
+      case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace":
         show(current - 1); break;
       case "Home": show(0); break;
       case "End": show(slides.length - 1); break;
@@ -125,6 +122,8 @@
   window.addEventListener("resize", fit);
   window.addEventListener("hashchange", () => show(fromHash()));
 
+  // "?clean" hides the on-screen buttons, for slide pictures (build_speaker_notes.py).
+  if (new URLSearchParams(location.search).has("clean")) document.body.classList.add("clean");
   fit();
   show(fromHash());
 })();

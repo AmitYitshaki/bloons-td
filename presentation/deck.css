@@ -1,4 +1,4 @@
-/* Shared style of both decks (index.html in English, index-he.html in Hebrew). */
+/* Style of the deck (index.html). */
 @font-face {
   font-family: "DejaVu Sans Bold";
   src: url("fonts/DejaVuSans-Bold.ttf") format("truetype");
@@ -393,13 +393,11 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
   content: "→"; position: absolute; left: -44px; top: 26px;
   font: 700 36px var(--heading-font); color: var(--wood-light);
 }
-[dir="rtl"] .phase + .phase::before { content: "←"; left: auto; right: -44px; }
 /* "× 0–N": the game step repeats a varying number of times per frame. */
 .phase h3 .repeat {
   margin-left: 12px; padding: 2px 14px; border-radius: 999px; vertical-align: 3px;
   background: #f3b65c; color: var(--wood-dark); font: 700 22px var(--heading-font);
 }
-[dir="rtl"] .phase h3 .repeat { margin-left: 0; margin-right: 12px; }
 .phase { padding: 26px 26px 28px; }
 .phase h3 { font-size: 30px; margin-bottom: 4px; color: var(--ink); }
 .phase .when { font-size: 22px; color: var(--ink-soft); margin-bottom: 18px; }
@@ -502,6 +500,9 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
 }
 .notes-panel.open { display: block; }
 .notes-panel ul { margin: 0; padding-inline-start: 22px; }
+.notes-panel h4 { margin: 10px 0 4px; color: #f3b65c; font-size: 18px; }
+.notes-panel h4:first-child { margin-top: 0; }
+.notes-panel .qa b { color: #f7eedb; }
 
 /* Previous / next buttons at the window edges, outside the slide. */
 .nav-button {
@@ -517,6 +518,7 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
 .nav-button[hidden] { display: none; }
 #previousSlide { left: 16px; }
 #nextSlide { right: 16px; }
+.clean .nav-button { display: none !important; }
 
 @media print {
   @page { size: 1920px 1080px; margin: 0; }
@@ -526,40 +528,7 @@ table.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-s
   .notes-panel, .nav-button { display: none !important; }
 }
 
-/* ---------- Hebrew deck (index-he.html): right-to-left overrides ---------- */
 .matrix th.start { text-align: start; }
-[dir="rtl"] .kicker { letter-spacing: 0; }
-/* Code, component names and arrays stay left-to-right inside Hebrew text. */
-[dir="rtl"] pre.code, [dir="rtl"] code.inline, [dir="rtl"] .chips span,
-[dir="rtl"] .where, [dir="rtl"] .counter, [dir="rtl"] .matrix td.own, [dir="rtl"] .body-type { direction: ltr; unicode-bidi: isolate; }
-[dir="rtl"] .cells, [dir="rtl"] .chart-panel svg { direction: ltr; }
-[dir="rtl"] .title-slide .content { left: auto; right: 120px; }
-[dir="rtl"] .title-slide .shot, [dir="rtl"] .title-slide .caption { left: 100px; }
-[dir="rtl"] .title-slide .authors { left: auto; right: 120px; }
-[dir="rtl"] .facts { right: auto; left: 110px; }
-[dir="rtl"] .loop li { padding-left: 0; padding-right: 88px; }
-[dir="rtl"] .loop li::before { left: auto; right: 0; }
-[dir="rtl"] .rules, [dir="rtl"] .stage-card ul, [dir="rtl"] .setup ul, [dir="rtl"] .summary ul { padding-left: 0; padding-right: 30px; }
-[dir="rtl"] .demo-steps li { padding-left: 0; padding-right: 74px; }
-[dir="rtl"] .demo-steps li::before { left: auto; right: 0; }
-[dir="rtl"] .rule { border-left: none; border-right: 8px solid var(--wood); padding: 6px 22px 6px 0; }
-[dir="rtl"] .rule:nth-child(1) { border-color: var(--layer-red); }
-[dir="rtl"] .rule:nth-child(2) { border-color: var(--layer-blue); }
-[dir="rtl"] .rule:nth-child(3) { border-color: #e0b400; }
-[dir="rtl"] .rule:nth-child(4) { border-color: var(--layer-black); }
-[dir="rtl"] .backup-list li b { margin-right: 0; margin-left: 18px; }
-[dir="rtl"] .flow-step h3 .where { margin-left: 0; margin-right: auto; }
-[dir="rtl"] .sys .b2 { margin-left: 0; margin-right: auto; }
-[dir="rtl"] .stage-card + .stage-card::before { content: "←"; left: auto; right: -38px; }
-[dir="rtl"] .hit-visual .dart { transform: rotate(-90deg); }
-[dir="rtl"] .hit-visual .caption { margin-left: 0; margin-right: 12px; }
-[dir="rtl"] .matrix tbody th { text-align: right; }
-[dir="rtl"] .matrix td.own { text-align: right; }
-[dir="rtl"] .tile .value { text-align: right; }
-[dir="rtl"] .stage-card .tag-line { font-family: var(--body-font); font-weight: 700; }
-/* Hebrew reads right to left: "next" is on the left. */
-[dir="rtl"] #previousSlide { left: auto; right: 16px; }
-[dir="rtl"] #nextSlide { right: auto; left: 16px; }
 .nowrap { white-space: nowrap; }
 
 /* ---------- Info cards (deck.js): click a system or component for a short description ---------- */
